@@ -1,0 +1,180 @@
+---
+import Base from '../layouts/Base.astro';
+import Orbit from '../components/Orbit.astro';
+import Portrait from '../components/Portrait.astro';
+
+// Set to a mailto: or form URL to show the pilot buttons.
+const CONTACT_HREF: string = '';
+
+const links = [
+  { href: '#features', label: 'Features' },
+  { href: '#people', label: 'Who it’s for' },
+  { href: '#how', label: 'How it works' },
+  { href: '#faq', label: 'FAQ' },
+  { href: '/exam', label: 'Take an exam' },
+];
+
+const features = [
+  { title: 'Synchronised start', icon: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', body: 'Students gather in a waiting room, and the paper opens for the whole class at the same moment.' },
+  { title: 'Resilient on weak networks', icon: 'M2.5 9a15 15 0 0119 0M6 12.8a9.5 9.5 0 0112 0M9.3 16.4a4.5 4.5 0 015.4 0M12 20h.01', body: 'Answers are saved on the device and sync automatically when the connection returns.' },
+  { title: 'A unique paper per student', icon: 'M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5', body: 'Questions and options are drawn from your question bank and shuffled for each candidate.' },
+  { title: 'Fair integrity monitoring', icon: 'M5 21V4M5 4h11l-2 4 2 4H5', body: 'Tab switches are time-stamped for review, so your invigilators make the final decision.' },
+  { title: 'AI-assisted marking', icon: 'M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM19 3v4M21 5h-4', body: 'Theory answers are scored against your marking scheme and released only after you approve them.' },
+  { title: 'One-click results', icon: 'M12 3v11m0 0l-4-4m4 4l4-4M5 17v3h14v-3', body: 'Export names, matric numbers, scores and flags to Excel or CSV.' },
+];
+
+const people = [
+  { role: 'Students', line: 'Join from any browser', tint: 'from-[#c9d6ff] to-[#98b2ff]', who: 'student' as const },
+  { role: 'Invigilators', line: 'Monitor the hall live', tint: 'from-[#f1f3f8] to-[#cfd6e6]', who: 'invigilator' as const },
+  { role: 'Lecturers', line: 'Create and grade exams', tint: 'from-[#fff0b8] to-[#ffdb5c]', who: 'lecturer' as const },
+  { role: 'Exam officers', line: 'Receive accurate results', tint: 'from-[#d9d3ff] to-[#a99bfa]', who: 'officer' as const },
+  { role: 'ICT teams', line: 'Nothing to install', tint: 'from-[#d4f0ee] to-[#9fd8d3]', who: 'ict' as const },
+];
+const tilt = ['-rotate-12 translate-y-10 hidden lg:flex', '-rotate-6 translate-y-4 flex', 'z-10 scale-110 flex ring-4 ring-sun', 'rotate-6 translate-y-4 flex', 'rotate-12 translate-y-10 hidden lg:flex'];
+
+const steps = [
+  { title: 'Create the exam', body: 'Type your questions or upload a document, then confirm the answers.' },
+  { title: 'Admit your students', body: 'Share the course QR code. Students join and wait for the start.' },
+  { title: 'Monitor and publish', body: 'Track progress live, approve theory scores and export results.' },
+];
+
+const faqs = [
+  { q: 'Do students need to install an app?', a: 'No. HallPass runs in the web browser on Android phones, iPhones and laptops.' },
+  { q: 'What happens if the network drops?', a: 'Answers are saved on the device and sync when the connection returns. The exam timer continues to run on the server.' },
+  { q: 'How does HallPass deter cheating?', a: 'It gives each student a shuffled paper and records suspicious activity for your invigilators. No web application can prevent every form of cheating.' },
+  { q: 'Does AI decide the grades?', a: 'No. AI suggests scores for theory answers, and a lecturer reviews and approves every one.' },
+  { q: 'Is HallPass available now?', a: 'Not yet. HallPass is in development, and this page describes the product we are building.' },
+];
+
+const primary = CONTACT_HREF
+  ? { href: CONTACT_HREF, label: 'Ask about a pilot' }
+  : { href: '#how', label: 'See how it works' };
+---
+
+<Base
+  title="HallPass — computer-based exams for large classes"
+  description="Deliver computer-based exams to large classes on any device, with synchronised starts, live monitoring and one-click results."
+>
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-lg focus:bg-white focus:p-3">Skip to content</a>
+
+  <header class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
+    <a href="/" class="shrink-0"><img src="/logo.webp" alt="HallPass" width="541" height="192" class="h-11 w-auto" /></a>
+    <nav class="hidden gap-7 rounded-full bg-mist px-7 py-2.5 text-sm md:flex">
+      {links.map((l) => <a href={l.href} class="hover:text-royal">{l.label}</a>)}
+    </nav>
+    <div class="flex gap-2 text-sm">
+      <a href="/login" class="btn btn-line">Log in</a>
+      <a href="/signup" class="btn btn-dark">Sign up</a>
+    </div>
+  </header>
+
+  <main id="main" class="overflow-x-clip">
+    <section class="px-5 pt-12 text-center sm:pt-16">
+      <h1 class="mx-auto max-w-2xl text-balance text-5xl leading-[1.05] tracking-tight sm:text-7xl">Run large exams with confidence</h1>
+      <p class="mx-auto mt-5 max-w-md text-balance text-lg text-muted">HallPass delivers computer-based exams to the devices your students already own, with a synchronised start and answers saved as they work.</p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a href={primary.href} class="btn btn-dark">{primary.label}</a>
+        <a href="#features" class="btn btn-line">Explore features</a>
+      </div>
+      <div class="mt-10 text-left">
+        <Orbit />
+      </div>
+    </section>
+
+    <section id="features" class="px-5 py-24 text-center">
+      <p class="chip">Built for exam day</p>
+      <h2 class="mt-4 text-4xl tracking-tight sm:text-5xl">Everything you need on exam day</h2>
+      <ul class="mx-auto mt-12 grid max-w-6xl gap-5 text-left sm:grid-cols-2 lg:grid-cols-3">
+        {features.map((f) => (
+          <li class="card border border-line p-7">
+            <span class="flex size-12 items-center justify-center rounded-xl bg-royal text-white">
+              <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={f.icon} /></svg>
+            </span>
+            <h3 class="mt-6 text-2xl">{f.title}</h3>
+            <p class="mt-2 text-muted">{f.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id="people" class="px-5 py-20 text-center">
+      <p class="chip">Made for the whole department</p>
+      <h2 class="mt-4 text-4xl tracking-tight sm:text-5xl">Built for your whole team</h2>
+      <ul class="mt-14 flex items-center justify-center gap-4 sm:gap-7">
+        {people.map((p, i) => (
+          <li class:list={['h-52 w-28 shrink-0 flex-col justify-between rounded-2xl bg-gradient-to-b p-3 sm:h-60 sm:w-44', p.tint, tilt[i]]}>
+            <div class="flex min-h-0 flex-1 items-end pb-1"><Portrait who={p.who} /></div>
+            <div class="rounded-xl bg-white/70 p-2">
+              <h3 class="text-sm font-semibold sm:text-base">{p.role}</h3>
+              <p class="text-xs text-muted">{p.line}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="mx-auto mt-14 max-w-sm text-xl">One link for students, one dashboard for staff and one report at the end.</p>
+    </section>
+
+    <section id="how" class="px-5 py-24 text-center">
+      <p class="chip">Three steps</p>
+      <h2 class="mt-4 text-4xl tracking-tight sm:text-5xl">From question paper to results</h2>
+      <ol class="mx-auto mt-12 grid max-w-6xl gap-5 text-left md:grid-cols-3">
+        {steps.map((s, i) => (
+          <li class="rounded-3xl bg-mist p-8">
+            <span class="text-5xl text-royal">0{i + 1}</span>
+            <h3 class="mt-8 text-2xl">{s.title}</h3>
+            <p class="mt-2 text-muted">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section id="faq" class="mx-auto max-w-3xl px-5 pb-24">
+      <h2 class="text-center text-4xl tracking-tight sm:text-5xl">Frequently asked questions</h2>
+      <div class="mt-10 space-y-3">
+        {faqs.map((f) => (
+          <details class="group rounded-2xl border border-line px-6 py-5">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-lg">
+              {f.q}<span class="text-2xl text-royal group-open:rotate-45" aria-hidden="true">+</span>
+            </summary>
+            <p class="mt-3 text-muted">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="px-3 pb-16 sm:px-5">
+      <div class="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] bg-sky px-7 py-16 sm:px-14 sm:py-20">
+        <svg class="absolute inset-0 size-full" viewBox="0 0 1200 480" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".8" aria-hidden="true">
+          <path d="M260-20C250 70 420 130 560 100S690 0 620-30" />
+          <path d="M-20 420C160 300 420 260 560 340s170 130 180 160" />
+          <ellipse cx="1040" cy="240" rx="260" ry="150" />
+        </svg>
+        <div class="relative flex flex-col items-center text-center">
+          <div>
+            <p class="chip !bg-white">For lecturers</p>
+            <h2 class="mt-6 text-4xl leading-tight tracking-tight sm:text-5xl">Designed for classes of 1,000 and more</h2>
+            <div class="mt-8 flex flex-wrap justify-center gap-3">
+              <a href={primary.href} class="btn btn-dark">{primary.label}</a>
+              <a href="/signup" class="btn btn-line">Sign up</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative overflow-hidden bg-gradient-to-b from-white to-cloud px-5 pb-6 pt-10">
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-64" aria-hidden="true">
+      {[
+        'left-[2%] -bottom-24 size-56', 'left-[16%] -bottom-16 size-72', 'left-[36%] -bottom-28 size-80',
+        'left-[58%] -bottom-20 size-64', 'left-[76%] -bottom-24 size-72',
+      ].map((pos) => <span class:list={['absolute rounded-full blur-md bg-[radial-gradient(circle_at_38%_28%,#fff,#dfe6f3_55%,#c3cfe6)]', pos]} />)}
+    </div>
+    <div class="relative mx-auto flex max-w-6xl flex-col items-center gap-6 md:flex-row md:justify-between">
+      <nav class="flex gap-5 text-sm">{links.slice(0, 2).map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+      <img src="/logo.webp" alt="HallPass" width="541" height="192" class="h-16 w-auto" />
+      <nav class="flex gap-5 text-sm">{links.slice(2).map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+    </div>
+    <p class="relative mt-44 text-center text-sm text-muted">© {new Date().getFullYear()} HallPass · In development</p>
+  </footer>
+</Base>

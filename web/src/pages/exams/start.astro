@@ -1,0 +1,398 @@
+---
+import Dash from '../../layouts/Dash.astro';
+import Icon from '../../components/dash/Icon.astro';
+---
+
+<Dash title="Start exam" description="Lecturer waiting page.">
+  <header class="card p-4 lg:px-5">
+    <a href="/exams" class="text-xs text-muted hover:text-royal">← All exams</a>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-2xl tracking-tight" data-f="title">Waiting room</h1>
+        <p class="text-sm text-muted" data-f="meta"></p>
+      </div>
+      <button type="button" data-share hidden class="btn btn-dark cursor-pointer text-sm">Share with students</button>
+    </div>
+  </header>
+
+  <p data-missing hidden class="card p-8 text-center text-muted">That exam was not found on this device.</p>
+
+  <div data-people hidden class="space-y-3">
+    <section data-req-box hidden class="card border-2 border-sun p-4">
+      <h2 class="text-lg">Students asking to join (<span data-req-count>0</span>)</h2>
+      <p class="text-sm text-muted">Check their ID card, then approve or reject.</p>
+      <ul data-reqs class="mt-2 text-sm"></ul>
+    </section>
+    <section class="card p-4">
+      <h2 class="text-lg">Students who have joined: <span data-in-count>0</span></h2>
+      <ul data-in-list class="mt-2 max-h-60 overflow-y-auto text-sm"></ul>
+    </section>
+  </div>
+
+  <div data-before hidden class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4">
+    <div class="space-y-3">
+      <section data-venue-card class="card p-4 lg:p-6">
+        <h2 class="text-xl">1. Pin your venue</h2>
+        <p class="mt-1 text-sm text-muted">Stand in the hall you are using. Students must be near this pin.</p>
+        <label class="mt-4 block text-sm font-semibold">Venue<input data-venue class="field mt-1.5 font-normal" placeholder="ICT Centre, Hall B" /></label>
+        <button type="button" data-pin class="mt-3 flex cursor-pointer items-center gap-2 rounded-lg bg-royal px-4 py-2.5 text-sm text-white"><Icon name="pin" class="size-4" />Pin my current location</button>
+        <p data-pinned role="status" class="mt-2 text-sm text-muted">Not pinned yet.</p>
+        <details class="mt-2 text-sm">
+          <summary class="cursor-pointer text-royal">Type the coordinates instead</summary>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <label>Latitude<input data-lat inputmode="decimal" class="field mt-1" /></label>
+            <label>Longitude<input data-lng inputmode="decimal" class="field mt-1" /></label>
+          </div>
+        </details>
+      </section>
+      <section class="card p-4 lg:p-6">
+        <h2 class="text-xl" data-start-heading>2. Start the exam</h2>
+        <p class="mt-1 text-sm text-muted">Students see a countdown as soon as you press Start.</p>
+        <label class="mt-4 block text-sm font-semibold">Countdown before the paper opens
+          <select data-countdown class="field mt-1.5 font-normal">
+            <option value="10">10 seconds</option><option value="60" selected>1 minute</option><option value="300">5 minutes</option>
+          </select>
+        </label>
+        <button type="button" data-start class="btn btn-dark mt-4 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-40">Start exam</button>
+      </section>
+    </div>
+    <aside class="card p-4">
+      <h2 class="text-lg">Ready check</h2>
+      <dl data-facts class="mt-2 text-sm"></dl>
+    </aside>
+  </div>
+
+  <div data-running hidden class="space-y-3">
+    <section class="card grid gap-4 p-5 text-center sm:grid-cols-3">
+      <div><p class="text-sm text-muted" data-phase></p><p class="text-4xl tabular-nums" data-time></p></div>
+      <div data-pin-box><p class="text-sm text-muted">Hall PIN</p><p class="text-4xl tracking-widest" data-hall-pin></p></div>
+      <div><p class="text-sm text-muted">Submitted</p><p class="text-4xl tabular-nums" data-count>0</p></div>
+    </section>
+    <section data-pause-card class="card space-y-3 p-4">
+      <div>
+        <h2 class="text-lg">Pause the exam</h2>
+        <p class="text-sm text-muted">For a power cut, network outage or a disturbance. The timer stops for every student. When you resume, the lost time is given back.</p>
+      </div>
+      <div data-pause-idle class="flex flex-wrap items-end gap-2 text-sm">
+        <label class="font-semibold">Reason
+          <select data-pause-reason class="field mt-1.5 font-normal"><option>Power cut</option><option>Network outage</option><option>Disturbance in the hall</option><option>Other</option></select>
+        </label>
+        <button type="button" data-pause class="btn cursor-pointer bg-sun !py-2.5">Pause for everyone</button>
+      </div>
+      <div data-pause-on hidden class="rounded-xl bg-sun/40 p-3 text-sm">
+        <p class="font-semibold">Paused: <span data-paused-reason></span> (<span data-paused-for>0:00</span>)</p>
+        <button type="button" data-resume class="btn btn-dark mt-2 cursor-pointer !py-2.5">Resume exam</button>
+      </div>
+      <ul data-pause-log class="divide-y divide-line text-sm text-muted empty:hidden"></ul>
+    </section>
+    <section data-more-card class="card flex flex-wrap items-end gap-2 p-4 text-sm">
+      <label class="font-semibold">Add time for everyone
+        <select data-extend-by class="field mt-1.5 font-normal"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select>
+      </label>
+      <button type="button" data-extend class="btn btn-line cursor-pointer !py-2.5">Add time</button>
+    </section>
+    <section class="card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div class="min-w-0">
+        <p class="text-sm font-semibold">Student link</p>
+        <a data-link target="_blank" rel="noopener" class="block break-all text-sm text-royal underline"></a>
+      </div>
+      <div class="flex flex-wrap gap-2 text-sm">
+        <button type="button" data-copy class="cursor-pointer rounded-lg border border-line px-3 py-2">Copy link</button>
+        <a data-monitor class="rounded-lg border border-line px-3 py-2">Watch live</a>
+        <a data-results class="rounded-lg border border-line px-3 py-2">View results</a>
+        <button type="button" data-end class="cursor-pointer rounded-lg bg-[#d63d4d] px-3 py-2 text-white">End exam now</button>
+        <button type="button" data-cancel class="cursor-pointer rounded-lg border border-[#d63d4d] px-3 py-2 text-[#d63d4d]">Cancel exam</button>
+        <button type="button" data-reset hidden class="cursor-pointer rounded-lg border border-line px-3 py-2">Clear and run again</button>
+      </div>
+    </section>
+    <section class="card p-4">
+      <h2 class="text-lg">Submissions</h2>
+      <ul data-subs class="mt-2 text-sm"></ul>
+      <p data-none class="mt-2 text-sm text-muted">No one has submitted yet.</p>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/dash-live';
+    import { findExam, get, set, sessionKey, subsKey, reqKey, inKey, locate, clock, maxMarks, type Session, type Submission, type JoinRequest, type Joined } from '../../scripts/store';
+    import { time12 } from '../../data/exams';
+    import { shareUrl, openShare } from '../../scripts/share';
+    import { api } from '../../scripts/api';
+    import { isUuid } from '../../scripts/exams-api';
+
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const id = new URLSearchParams(location.search).get('id') ?? '';
+    const exam = findExam(id);
+    let pin: { lat: number; lng: number } | null = null;
+
+    if (!exam) {
+      $('[data-missing]').hidden = false;
+    } else {
+      const venueMode = exam.mode !== 'remote';
+      $('[data-f="title"]').textContent = `${exam.code} · ${exam.title}`;
+      $('[data-f="meta"]').textContent = `${exam.date || 'No date'} at ${exam.time ? time12(exam.time) : '—'} · ${exam.minutes} minutes · ${venueMode ? 'At a venue' : 'From anywhere'}`;
+      for (const [k, v] of [
+        ['Questions', exam.items.length], ['Total marks', maxMarks(exam.items, Number(exam.electiveCount))],
+        ['Students', exam.students || 'Open'], ['Duration', `${exam.minutes} min`],
+        ...(exam.accessCode ? [['Access code', exam.accessCode]] : []),
+      ] as [string, unknown][]) {
+        const row = Object.assign(document.createElement('div'), { className: 'flex justify-between gap-3 border-b border-line py-2 last:border-0' });
+        row.append(Object.assign(document.createElement('dt'), { className: 'text-muted', textContent: k }), Object.assign(document.createElement('dd'), { textContent: String(v) }));
+        $('[data-facts]').append(row);
+      }
+
+      $('[data-people]').hidden = false;
+      const row = (top: string, bottom: string, ...extra: HTMLElement[]) => {
+        const li = Object.assign(document.createElement('li'), { className: 'flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 last:border-0' });
+        const text = document.createElement('span');
+        text.append(Object.assign(document.createElement('span'), { className: 'block font-semibold', textContent: top }), Object.assign(document.createElement('span'), { className: 'block text-xs text-muted', textContent: bottom }));
+        li.append(text, ...extra);
+        return li;
+      };
+      const label = (p: { kind: string; id: string; name: string; department: string; level: string; carryover: boolean }) =>
+        [`${p.name} · ${p.kind === 'matric' ? 'Matric' : 'Reg.'} ${p.id}`, `${p.department} · ${p.level} level${p.carryover ? ' · carryover' : ''}`];
+      // Exams saved on the server: approvals and who is inside come from the server. The built-in samples stay local.
+      const server = isUuid(id);
+      let remote: { asked: [string, any][]; inside: any[] } = { asked: [], inside: [] };
+      let remoteSubs: Submission[] = [];
+      let writing = 0;
+      const person = (r: any) => ({ kind: r.matric ? 'matric' : 'reg', id: r.studentId, name: r.name, department: r.department, level: r.level, carryover: r.carryover });
+      async function pull() {
+        try {
+          const r = await api<{ items: any[]; inside: any[] }>('GET', `/v1/exams/${id}/requests`);
+          remote = {
+            asked: r.items.map((x): [string, any] => [x.id, { ...person(x), reason: x.reason, status: x.status === 'in' ? 'approved' : x.status }]),
+            inside: r.inside.map((x) => ({ ...person(x), flags: x.flags ?? [] })),
+          };
+          const sub = await api<{ items: any[]; writing: number }>('GET', `/v1/exams/${id}/submissions`);
+          writing = sub.writing;
+          remoteSubs = sub.items.map((x) => ({ name: x.name, matric: x.matric, reg: x.reg, department: x.department, level: x.level, carryover: x.carryover, flags: x.flags, answers: {}, at: Date.parse(x.submittedAt) }) as Submission);
+          room();
+        } catch { /* offline: keep what we showed */ }
+      }
+      let roomSig = '';
+      function room() {
+        const asked = server ? remote.asked : Object.entries(get<Record<string, JoinRequest>>(reqKey(id), {}));
+        const inside = server ? remote.inside : get<Joined[]>(inKey(id), []);
+        const sig = JSON.stringify([asked, inside.length]);
+        if (sig === roomSig) return;
+        roomSig = sig;
+        const pending = asked.filter(([, r]) => r.status === 'pending');
+        $('[data-req-box]').hidden = pending.length === 0;
+        $('[data-req-count]').textContent = String(pending.length);
+        $('[data-reqs]').replaceChildren(...pending.map(([k, r]) => {
+          const decide = async (status: JoinRequest['status']) => {
+            if (server) {
+              try { await api('POST', `/v1/exams/${id}/requests/${k}/${status === 'approved' ? 'approve' : 'reject'}`, {}); } catch (e) { alert((e as Error).message); }
+              return void pull();
+            }
+            set(reqKey(id), { ...get<Record<string, JoinRequest>>(reqKey(id), {}), [k]: { ...r, status } });
+            room();
+          };
+          const mk = (text: string, cls: string, status: JoinRequest['status']) => {
+            const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text, className: `cursor-pointer rounded-lg px-3 py-1.5 text-sm ${cls}` });
+            b.addEventListener('click', () => decide(status));
+            return b;
+          };
+          const [top, bottom] = label(r);
+          const li = row(top, `${bottom} · ${r.reason}`);
+          li.append(mk('Approve', 'bg-royal text-white', 'approved'), mk('Reject', 'border border-line', 'rejected'));
+          return li;
+        }));
+        $('[data-in-count]').textContent = String(inside.length);
+        $('[data-in-list]').replaceChildren(...inside.slice(-30).reverse().map((p) => {
+          const [top, bottom] = label(p);
+          return row(top, `${bottom}${p.flags.length ? ` · check: ${p.flags.join(', ')}` : ''}`);
+        }));
+      }
+
+      const venue = $<HTMLInputElement>('[data-venue]');
+      const lat = $<HTMLInputElement>('[data-lat]');
+      const lng = $<HTMLInputElement>('[data-lng]');
+      const start = $<HTMLButtonElement>('[data-start]');
+      venue.value = exam.venue ?? '';
+      $('[data-venue-card]').hidden = !venueMode;
+      if (!venueMode) $('[data-start-heading]').textContent = 'Start the exam';
+
+      // With location checks on, Start stays off until there is a pin.
+      const check = () => (start.disabled = venueMode && exam.verifyLocation !== false && !pin);
+      const typed = () => {
+        const a = Number(lat.value), b = Number(lng.value);
+        pin = lat.value && lng.value && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? { lat: a, lng: b } : null;
+        $('[data-pinned]').textContent = pin ? 'Pinned from the coordinates.' : 'Not pinned yet.';
+        check();
+      };
+      lat.addEventListener('input', typed);
+      lng.addEventListener('input', typed);
+
+      $('[data-pin]').addEventListener('click', async () => {
+        $('[data-pinned]').textContent = 'Finding you…';
+        try {
+          const c = await locate();
+          pin = { lat: c.latitude, lng: c.longitude };
+          lat.value = c.latitude.toFixed(6);
+          lng.value = c.longitude.toFixed(6);
+          $('[data-pinned]').textContent = `Pinned, accurate to about ${Math.round(c.accuracy)} m.`;
+        } catch {
+          $('[data-pinned]').textContent = 'Location was not shared. Allow it, or type the coordinates.';
+        }
+        check();
+      });
+
+      /** The server's session, written into this browser's copy so the rest of this page (timer, hall code, pause log) keeps working. */
+      const keep = (r: any, pauses: { at: string; ms: number; reason: string }[] = []) => {
+        const skew = Date.now() - r.serverTime; // this computer's clock against the server's
+        const at = (iso: string) => Date.parse(iso) + skew;
+        set(sessionKey(id), {
+          opensAt: at(r.opensAt), endsAt: at(r.endsAtBase), ended: r.ended || r.state === 'ended', cancelled: r.cancelled, pin: r.pin, venue: r.venue ?? undefined,
+          ...(r.pausedAt ? { pausedAt: at(r.pausedAt), pauseReason: r.pauseReason } : {}),
+          pauses: pauses.map((p) => ({ at: at(p.at), ms: p.ms, reason: p.reason })),
+        } as Session);
+      };
+      let pausesSeen: any[] = [];
+      /** Re-read the session from the server (another device may have paused, or the clock has moved on). */
+      const syncSession = async () => {
+        const r = await api('GET', `/v1/exams/${id}/session`);
+        if (!r.session) return void localStorage.removeItem(sessionKey(id));
+        pausesSeen = r.pauses;
+        keep(r.session, r.pauses);
+      };
+      if (server) {
+        try { await syncSession(); } catch { /* shown as offline by the layout */ }
+        pull();
+        setInterval(() => { pull(); syncSession().catch(() => {}); }, 3000);
+      }
+
+      start.addEventListener('click', async () => {
+        if (server) {
+          start.disabled = true;
+          try {
+            const r = await api('POST', `/v1/exams/${id}/session/start`, {
+              countdownSeconds: Number($<HTMLSelectElement>('[data-countdown]').value),
+              venue: venueMode && pin ? { name: venue.value.trim(), ...pin } : undefined,
+            });
+            keep(r.session);
+          } catch (e) { alert((e as Error).message); }
+          check();
+          return tick();
+        }
+        const opensAt = Date.now() + Number($<HTMLSelectElement>('[data-countdown]').value) * 1000;
+        const session: Session = {
+          opensAt,
+          endsAt: opensAt + Number(exam.minutes) * 60000,
+          ended: false,
+          pin: String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)),
+          venue: venueMode && pin ? { name: venue.value.trim(), ...pin, radius: Number(exam.radius) || 150 } : undefined,
+        };
+        if (!set(sessionKey(id), session)) return alert('This browser would not save. Check that storage is allowed.');
+        tick();
+      });
+
+      Object.assign($<HTMLAnchorElement>('[data-monitor]'), { href: `/monitor/view?id=${encodeURIComponent(id)}` });
+      Object.assign($<HTMLAnchorElement>('[data-results]'), { href: `/results?id=${encodeURIComponent(id)}` });
+      const link = shareUrl(id);
+      Object.assign($<HTMLAnchorElement>('[data-link]'), { href: link, textContent: link });
+      const shareBtn = $<HTMLButtonElement>('[data-share]');
+      shareBtn.hidden = false;
+      shareBtn.addEventListener('click', () => openShare(id));
+      if (new URLSearchParams(location.search).get('share')) {
+        openShare(id);
+        history.replaceState(null, '', `/exams/start?id=${encodeURIComponent(id)}`);
+      }
+      $('[data-copy]').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(link);
+          $('[data-copy]').textContent = 'Copied';
+        } catch {
+          $('[data-copy]').textContent = 'Copy it from above';
+        }
+      });
+      $('[data-end]').addEventListener('click', async () => {
+        const s = get<Session | null>(sessionKey(id), null);
+        if (s && confirm('End the exam now? Every student still writing will be submitted.')) {
+          if (server) { try { await api('POST', `/v1/exams/${id}/session/end`, {}); } catch (e) { return alert((e as Error).message); } }
+          set(sessionKey(id), { ...s, ended: true });
+        }
+        tick();
+      });
+      /** One call to the server, then read the session back so this page and every student agree. */
+      const control = async (what: string, body: object = {}) => {
+        try { await api('POST', `/v1/exams/${id}/session/${what}`, body); await syncSession(); } catch (e) { alert((e as Error).message); }
+        tick();
+      };
+      $('[data-extend]').addEventListener('click', () => server && control('extend', { minutes: Number($<HTMLSelectElement>('[data-extend-by]').value) }));
+      $('[data-cancel]').addEventListener('click', () => {
+        if (server && confirm('Cancel the exam? Every student is told not to write, and nobody else can join. This cannot be undone. Use it only when the paper itself is wrong.')) control('cancel');
+      });
+      $('[data-pause]').addEventListener('click', () => {
+        if (server) return void control('pause', { reason: $<HTMLSelectElement>('[data-pause-reason]').value });
+        const s = get<Session | null>(sessionKey(id), null);
+        if (!s || s.pausedAt || s.ended || Date.now() < s.opensAt) return;
+        set(sessionKey(id), { ...s, pausedAt: Date.now(), pauseReason: $<HTMLSelectElement>('[data-pause-reason]').value });
+        tick();
+      });
+      $('[data-resume]').addEventListener('click', () => {
+        if (server) return void control('resume');
+        const s = get<Session | null>(sessionKey(id), null);
+        if (!s?.pausedAt) return;
+        const ms = Date.now() - s.pausedAt;
+        const { pausedAt, pauseReason, ...rest } = s;
+        set(sessionKey(id), { ...rest, endsAt: s.endsAt + ms, pauses: [...(s.pauses ?? []), { at: pausedAt, ms, reason: pauseReason ?? '' }] });
+        tick();
+      });
+      $('[data-reset]').addEventListener('click', async () => {
+        if (!confirm(server ? 'Clear this run, the students who joined and their submissions, so you can start again?' : 'Clear this run and its submissions from this device?')) return;
+        if (server) { try { await api('POST', `/v1/exams/${id}/session/reset`, {}); } catch (e) { return alert((e as Error).message); } }
+        localStorage.removeItem(sessionKey(id));
+        localStorage.removeItem(subsKey(id));
+        Object.keys(localStorage).filter((k) => k.startsWith(`hallpass.work.${id}.`)).forEach((k) => localStorage.removeItem(k));
+        tick();
+      });
+
+      let shown = -1;
+      function tick() {
+        room();
+        const s = get<Session | null>(sessionKey(id), null);
+        $('[data-before]').hidden = !!s;
+        $('[data-running]').hidden = !s;
+        if (!s) return;
+        const now = Date.now();
+        const end = s.pausedAt ? s.endsAt + (now - s.pausedAt) : s.endsAt; // time is given back while paused
+        const over = s.ended || !!s.cancelled || now >= end;
+        $('[data-phase]').textContent = s.cancelled ? 'Exam cancelled' : over ? 'Exam ended' : s.pausedAt ? 'Paused. Time left' : now < s.opensAt ? 'Paper opens in' : 'Time left';
+        $('[data-time]').textContent = over ? '00:00' : clock(now < s.opensAt ? s.opensAt - now : end - now);
+        $('[data-pause-idle]').hidden = !!s.pausedAt || over || now < s.opensAt;
+        $('[data-pause-on]').hidden = !s.pausedAt;
+        if (s.pausedAt) { $('[data-paused-reason]').textContent = s.pauseReason ?? ''; $('[data-paused-for]').textContent = clock(now - s.pausedAt); }
+        $('[data-pause-log]').replaceChildren(...(s.pauses ?? []).map((p) => Object.assign(document.createElement('li'), { className: 'py-2', textContent: `${new Date(p.at).toLocaleTimeString()}: ${p.reason}, paused ${Math.round(p.ms / 60000) || '<1'} min, time given back` })));
+        $('[data-pin-box]').hidden = !(venueMode && exam.hallPin !== false);
+        $('[data-hall-pin]').textContent = s.pin;
+        $('[data-end]').hidden = over;
+        $('[data-cancel]').hidden = !server || (over && !s.cancelled) || !!s.cancelled;
+        $('[data-more-card]').hidden = !server || over;
+        $('[data-reset]').hidden = !over;
+
+        const subs = server ? remoteSubs : get<Submission[]>(subsKey(id), []);
+        const sig = subs.length * 1000 + writing;
+        if (sig === shown) return;
+        shown = sig;
+        $('[data-count]').textContent = String(subs.length);
+        $('[data-none]').hidden = subs.length > 0;
+        $('[data-subs]').replaceChildren(...subs.map((x) => {
+          const li = Object.assign(document.createElement('li'), { className: 'flex flex-wrap justify-between gap-2 border-b border-line py-3 last:border-0' });
+          li.append(
+            Object.assign(document.createElement('span'), { textContent: `${x.matric ? `Matric ${x.matric}` : `Reg. ${x.reg}`} · ${x.name} · ${x.department} ${x.level}L${x.carryover ? ' · carryover' : ''}` }),
+            Object.assign(document.createElement('span'), {
+              className: x.flags.length ? 'text-[#d63d4d]' : 'text-muted',
+              textContent: `${new Date(x.at).toLocaleTimeString()}${x.flags.length ? ` · ${x.flags.join(', ')}` : ''}`,
+            }),
+          );
+          return li;
+        }));
+      }
+      check();
+      tick();
+      setInterval(tick, 500);
+    }
+  </script>
+</Dash>

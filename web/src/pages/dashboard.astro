@@ -1,0 +1,107 @@
+---
+// Lecturer dashboard. Every figure is read from the server by scripts/dashboard.ts.
+import Dash from '../layouts/Dash.astro';
+import Icon from '../components/dash/Icon.astro';
+
+const stats = [
+  { key: 'ongoing', label: 'Ongoing exams', value: '0', unit: 'live now', icon: 'monitor', tone: 'bg-sky/40' },
+  { key: 'submitted', label: 'Scripts submitted', value: '0', unit: 'students', icon: 'users', tone: 'bg-sun/60' },
+  { key: 'pass', label: 'Overall pass rate', value: '—', unit: 'passed', icon: 'chart', tone: 'bg-royal/15' },
+  { key: 'pending', label: 'Theory scripts', value: '0', unit: 'to mark', icon: 'sheet', tone: 'bg-sky/40' },
+] as const;
+---
+
+<Dash title="Dashboard" description="Your exams, live monitoring and results at a glance.">
+  <header class="card flex flex-wrap items-center justify-between gap-3 p-4 lg:px-5">
+    <div>
+      <h1 class="text-2xl tracking-tight"><span data-greeting>Hello</span>, <span data-me-name>…</span></h1>
+      <p data-today class="text-xs text-muted"></p>
+    </div>
+    <a href="/exams/new" class="btn btn-dark flex items-center gap-2 text-sm">Create exam <Icon name="plus" class="size-4" /></a>
+  </header>
+
+  <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {stats.map((s) => (
+      <div class="card p-4">
+        <dt class="flex items-center justify-between gap-2 text-xs text-muted">
+          {s.label}<span class:list={['flex size-8 items-center justify-center rounded-full text-ink', s.tone]}><Icon name={s.icon} class="size-4" /></span>
+        </dt>
+        <dd class="mt-3 flex flex-wrap items-baseline gap-x-1.5">
+          <span class="text-2xl tabular-nums" data-stat={s.key}>{s.value}</span><span class="text-sm">{s.unit}</span>
+        </dd>
+      </div>
+    ))}
+  </dl>
+
+  <div class="grid gap-3 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)] lg:gap-4">
+    <div class="min-w-0 space-y-3 lg:space-y-4">
+      <section class="card flex h-full flex-col p-4 lg:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg">Attendance vs passes</h2>
+          <span data-year class="rounded-lg border border-line px-3 py-1 text-xs"></span>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <p>Average pass rate <span data-chart-rate class="text-xl text-ink">—</span></p>
+          <p class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-[#dbe2ff]"></span>Attendance</span>
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full border-2 border-royal"></span>Passed</span>
+          </p>
+        </div>
+        <div data-chart class="mt-2 flex flex-1 items-center overflow-x-auto"></div>
+        <p data-chart-empty hidden class="py-8 text-center text-sm text-muted">No scripts submitted yet this year. The chart fills in as students finish exams.</p>
+      </section>
+    </div>
+
+    <div class="min-w-0 space-y-3 lg:space-y-4">
+      <section class="card p-4">
+        <h2 class="text-lg">Live exam monitoring</h2>
+        <ul data-live class="mt-3 grid grid-cols-2 gap-3"></ul>
+        <p data-live-empty hidden class="mt-3 text-sm text-muted">No exam is running right now.</p>
+      </section>
+      <div class="grid grid-cols-2 gap-3 lg:gap-4">
+        <section class="card p-4">
+          <h2 class="text-sm font-semibold">Question performance</h2>
+          <p class="mt-4 text-xs text-muted">Most skipped</p>
+          <p data-skipped class="text-2xl">—</p>
+          <p data-skipped-note class="mt-1 text-xs text-muted">Shows after your first exam is submitted.</p>
+        </section>
+        <section class="card p-4">
+          <h2 class="text-sm font-semibold">Integrity monitoring</h2>
+          <p class="mt-4 text-xs text-muted">Students flagged for review</p>
+          <p class="flex items-center gap-2 text-2xl text-[#d63d4d]"><Icon name="flag" /><span data-flagged>0</span></p>
+          <p class="mt-1 text-xs text-muted">Your invigilators decide.</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="card min-w-0 p-4 lg:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg">Upcoming exams</h2>
+        <div class="flex items-center gap-2 text-xs">
+          <a href="/exams" class="rounded-lg border border-line px-3 py-1.5 hover:text-royal">View all</a>
+          <a href="/exams/new" class="flex items-center gap-1.5 rounded-lg bg-royal px-3 py-1.5 text-white"><Icon name="plus" class="size-3.5" />Create exam</a>
+        </div>
+      </div>
+      <div class="mt-3 overflow-x-auto">
+        <table class="w-full min-w-[34rem] text-left text-xs">
+          <thead class="text-muted">
+            <tr>{['Course', 'Title', 'Level', 'Start', 'Duration', 'Students', 'Time left', ''].map((h) => <th scope="col" class="border-b border-line py-2 pr-2 font-normal">{h}</th>)}</tr>
+          </thead>
+          <tbody data-upcoming></tbody>
+        </table>
+      </div>
+      <p data-upcoming-empty hidden class="py-6 text-center text-sm text-muted">No scheduled exams. <a href="/exams/new" class="text-royal">Create one</a>.</p>
+    </section>
+
+    <section class="card p-4 lg:p-5">
+      <h2 class="text-lg">Result overview</h2>
+      <p data-dial-title class="mt-1 text-xs text-muted">Your most recent exam with submitted scripts</p>
+      <div data-dial class="mt-4 flex flex-wrap items-center justify-center gap-5"></div>
+      <p data-dial-empty class="mt-4 text-sm text-muted">Results appear here once students submit.</p>
+    </section>
+  </div>
+</Dash>
+
+<script>
+  import '../scripts/dashboard';
+</script>

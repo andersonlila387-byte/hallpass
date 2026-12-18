@@ -1,0 +1,94 @@
+---
+// Original flat drawings of the five roles, inline so they cost no extra requests.
+interface Props {
+  who: 'student' | 'invigilator' | 'lecturer' | 'officer' | 'ict';
+}
+const { who } = Astro.props;
+
+const looks = {
+  student: { skin: '#8d5a3b', shade: '#754830', top: '#4e5dfe', trim: '#3a47d6' },
+  invigilator: { skin: '#a96f4a', shade: '#8f5a39', top: '#2f3b5c', trim: '#222c47' },
+  lecturer: { skin: '#6f432c', shade: '#5a3422', top: '#ffffff', trim: '#e4e7f0' },
+  officer: { skin: '#c68a63', shade: '#ad7350', top: '#6b57d6', trim: '#5745bd' },
+  ict: { skin: '#7d4d33', shade: '#673e29', top: '#1f8a80', trim: '#176b63' },
+};
+const { skin, shade, top, trim } = looks[who];
+const ink = '#161a2b';
+---
+
+<svg viewBox="0 0 160 180" class="w-full" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="80" cy="82" r="66" fill="#fff" opacity=".45" />
+
+  <!-- hair behind the head -->
+  {who === 'student' && <><circle cx="80" cy="26" r="19" fill={ink} /><rect x="66" y="39" width="28" height="7" rx="3.5" fill="#ffdb5c" /></>}
+  {who === 'officer' && <path d="M45 70C40 30 62 24 80 24s42 6 35 48l6 46c-12 8-26 4-26 4H65s-14 4-26-4z" fill={ink} />}
+
+  <!-- body -->
+  <path d="M22 180c2-38 18-54 42-60h32c24 6 40 22 42 60z" fill={top} />
+  <path d="M68 96h24v24c-4 12-20 12-24 0z" fill={shade} />
+  <path d="M64 120l16 18 16-18" fill="none" stroke={trim} stroke-width="6" />
+
+  <!-- ears and head -->
+  <circle cx="49" cy="74" r="7" fill={skin} />
+  <circle cx="111" cy="74" r="7" fill={skin} />
+  <path d="M50 62c0-22 12-32 30-32s30 10 30 32v14c0 20-14 32-30 32S50 96 50 76z" fill={skin} />
+
+  <!-- face -->
+  <g fill={ink}><ellipse cx="68" cy="73" rx="3.2" ry="4" /><ellipse cx="92" cy="73" rx="3.2" ry="4" /></g>
+  <path d="M62 64q6-4 12 0M86 64q6-4 12 0" fill="none" stroke={ink} stroke-width="2.6" />
+  <path d="M80 76q-2 8-3 10h5" fill="none" stroke={shade} stroke-width="2.4" />
+  <path d="M70 92q10 9 20 0" fill="#fff" stroke={ink} stroke-width="2.4" />
+
+  <!-- hair and accessories in front -->
+  {who === 'student' && <path d="M50 66c-2-24 10-38 30-38s32 14 30 38c-6-14-14-20-30-20s-24 6-30 20z" fill={ink} />}
+  {who === 'invigilator' && <>
+    <path d="M49 64c-1-24 12-36 31-36s32 12 31 36l-6-16c-10 3-38 3-50 0z" fill={ink} />
+    <g fill="none" stroke={ink} stroke-width="2.6"><rect x="58" y="66" width="19" height="14" rx="5" /><rect x="83" y="66" width="19" height="14" rx="5" /><path d="M77 72h6" /></g>
+  </>}
+  {who === 'lecturer' && <>
+    <path d="M47 62C40 30 56 14 82 14c28 0 40 20 31 48-10-14-20-18-33-18s-23 4-33 18z" fill="#4e5dfe" />
+    <path d="M58 30q24-12 46 4M54 44q26-14 54 0" fill="none" stroke="#ffdb5c" stroke-width="4" />
+    <circle cx="112" cy="30" r="10" fill="#4e5dfe" />
+    <g fill="#ffdb5c"><circle cx="49" cy="87" r="4" /><circle cx="111" cy="87" r="4" /></g>
+  </>}
+  {who === 'officer' && <path d="M49 68C46 40 60 29 80 29s36 12 31 40c-6-18-16-26-22-28-6 12-22 22-40 27z" fill={ink} />}
+  {who === 'ict' && <>
+    <path d="M50 58c0-20 12-30 30-30s30 10 30 30c-8-9-18-12-30-12s-22 3-30 12z" fill={ink} />
+    <path d="M55 88c3 16 14 22 25 22s22-6 25-22c-8 8-12 4-25 4s-17 4-25-4z" fill={ink} />
+    <path d="M45 72c0-58 70-58 70 0" fill="none" stroke="#ffdb5c" stroke-width="5" />
+    <g fill="#ffdb5c"><rect x="39" y="66" width="12" height="20" rx="6" /><rect x="109" y="66" width="12" height="20" rx="6" /></g>
+    <path d="M45 84q2 16 22 16" fill="none" stroke={ink} stroke-width="3" />
+    <circle cx="69" cy="100" r="3.5" fill={ink} />
+  </>}
+
+  <!-- what each one is holding -->
+  {who === 'student' && <>
+    <rect x="90" y="122" width="32" height="54" rx="7" fill={ink} transform="rotate(10 106 149)" />
+    <rect x="94" y="128" width="24" height="40" rx="3" fill="#fff" transform="rotate(10 106 149)" />
+    <path d="M99 148l6 6 10-12" fill="none" stroke="#00a63e" stroke-width="4" />
+    <path d="M36 180q6-20 54-20" fill="none" stroke={trim} stroke-width="15" />
+    <circle cx="92" cy="160" r="9" fill={skin} />
+  </>}
+  {who === 'invigilator' && <>
+    <g transform="rotate(-8 80 152)"><rect x="56" y="124" width="48" height="58" rx="6" fill="#ffdb5c" /><rect x="61" y="132" width="38" height="46" rx="3" fill="#fff" /><rect x="70" y="119" width="20" height="10" rx="4" fill={ink} />
+      <path d="M67 143l3 3 5-6M67 157l3 3 5-6" fill="none" stroke="#00a63e" stroke-width="2.6" /><path d="M80 143h14M80 157h14M67 170h27" stroke="#c3c9da" stroke-width="3" /></g>
+    <circle cx="56" cy="160" r="9" fill={skin} /><circle cx="106" cy="154" r="9" fill={skin} />
+  </>}
+  {who === 'lecturer' && <>
+    <g transform="rotate(7 70 152)"><rect x="46" y="124" width="46" height="58" rx="5" fill="#f4f6fb" stroke="#c3c9da" stroke-width="2" /><path d="M54 137h30M54 147h30M54 157h22M54 167h26" stroke="#98b2ff" stroke-width="3" /></g>
+    <circle cx="48" cy="160" r="9" fill={skin} />
+    <path d="M100 160l30-42" stroke="#ffdb5c" stroke-width="8" /><path d="M130 118l5-7" stroke="#e8707a" stroke-width="8" /><path d="M100 160l-5 7" stroke={ink} stroke-width="3" />
+    <circle cx="105" cy="154" r="10" fill={skin} />
+  </>}
+  {who === 'officer' && <>
+    <rect x="44" y="128" width="72" height="54" rx="6" fill="#fff" />
+    <rect x="55" y="155" width="11" height="18" rx="2" fill="#98b2ff" /><rect x="74" y="145" width="11" height="28" rx="2" fill="#ffdb5c" /><rect x="93" y="137" width="11" height="36" rx="2" fill="#4e5dfe" />
+    <circle cx="44" cy="156" r="9" fill={skin} /><circle cx="116" cy="156" r="9" fill={skin} />
+  </>}
+  {who === 'ict' && <>
+    <rect x="42" y="134" width="76" height="46" rx="6" fill="#d9dfec" />
+    <circle cx="80" cy="156" r="7" fill="#fff" />
+    <rect x="30" y="174" width="100" height="6" rx="3" fill="#b9c2d8" />
+    <circle cx="42" cy="168" r="9" fill={skin} /><circle cx="118" cy="168" r="9" fill={skin} />
+  </>}
+</svg>

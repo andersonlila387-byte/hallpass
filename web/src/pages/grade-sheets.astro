@@ -1,0 +1,93 @@
+---
+import Dash from '../layouts/Dash.astro';
+import Icon from '../components/dash/Icon.astro';
+import { levels } from '../data/departments';
+
+const label = 'text-xs text-muted';
+const control = 'field mt-1 !py-2 text-sm text-ink';
+---
+
+<Dash title="Grade sheets" description="Download results as an Excel file arranged your way.">
+  <header class="card p-4 lg:px-5">
+    <h1 class="text-2xl tracking-tight">Grade sheets</h1>
+    <p class="text-sm text-muted">Choose the columns you want, put them in your order, and download the Excel file.</p>
+  </header>
+
+  <section data-empty hidden class="card p-8 text-center">
+    <p class="text-lg">No results to export yet</p>
+    <p class="mt-1 text-muted">The sheet is made from the answers students submit. Run an exam first.</p>
+    <a href="/exams" class="btn btn-dark mt-4 inline-flex text-sm">Go to exams</a>
+  </section>
+
+  <div data-main hidden class="space-y-3 lg:space-y-4">
+    <!-- 1 -->
+    <section class="card p-4 lg:p-5">
+      <h2 class="text-lg"><span class="mr-2 inline-flex size-6 items-center justify-center rounded-full bg-ink text-sm text-white">1</span>Which students</h2>
+      <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <label class={`col-span-2 lg:col-span-1 ${label}`}>Course<select data-course class={control}></select></label>
+        <label class={label}>Department<select data-department class={control}></select></label>
+        <label class={label}>Students<select data-group class={control}><option value="">Everyone</option><option value="regular">Regular only</option><option value="carryover">Carryover only</option></select></label>
+        <label class={label}>Level<select data-level class={control}><option value="">All levels</option>{levels.map((l) => <option value={l}>{l} level</option>)}</select></label>
+        <label class={label}>Order by<select data-order class={control}><option value="number">Matric / reg. number</option><option value="name">Name</option><option value="score">Score (highest first)</option></select></label>
+      </div>
+      <details class="mt-3 rounded-xl border border-line bg-mist/40 p-3">
+        <summary class="cursor-pointer text-sm font-semibold">Grading scale <span data-scale-note class="font-normal text-muted"></span></summary>
+        <p class="mt-2 text-xs text-muted">Used for the Grade column. The lowest percentage for each grade; below E is an F.</p>
+        <div data-scale class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6"></div>
+        <p data-scale-error role="alert" class="mt-2 text-sm text-[#d63d4d]"></p>
+        <button type="button" data-scale-reset class="mt-1 cursor-pointer text-sm text-royal hover:underline">Use the standard scale</button>
+      </details>
+    </section>
+
+    <!-- 2 -->
+    <section class="card p-4 lg:p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg"><span class="mr-2 inline-flex size-6 items-center justify-center rounded-full bg-ink text-sm text-white">2</span>Arrange your columns</h2>
+          <p class="mt-1 text-sm text-muted">The first line is the first column in the Excel file. Use the arrows to move a column.</p>
+        </div>
+        <label class="btn btn-line flex cursor-pointer items-center gap-2 text-sm has-focus-visible:outline-2">Use headings from my own sheet<input data-own type="file" accept=".xlsx,.xls,.csv,.txt" class="sr-only" /></label>
+      </div>
+      <p data-own-note role="status" class="mt-2 text-sm text-muted"></p>
+
+      <ol data-columns class="mt-3 space-y-2"></ol>
+      <p data-columns-empty hidden class="rounded-xl bg-mist p-4 text-center text-sm text-muted">No columns yet. Add one below.</p>
+
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" data-add class="flex cursor-pointer items-center gap-1.5 rounded-lg bg-royal px-3 py-2 text-white"><Icon name="plus" class="size-4" />Add column</button>
+        <button type="button" data-add-blank class="cursor-pointer rounded-lg border border-royal px-3 py-2 text-royal">Add empty column</button>
+        <span class="text-muted">Start from:</span>
+        <button type="button" data-preset="standard" class="cursor-pointer rounded-lg border border-line px-3 py-2">Standard</button>
+        <button type="button" data-preset="short" class="cursor-pointer rounded-lg border border-line px-3 py-2">Short</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4 text-sm">
+        <label class={label}>My saved arrangements<select data-saved class="field mt-1 !w-auto min-w-48 !py-2 text-sm text-ink"></select></label>
+        <label class={label}>Name for this arrangement<input data-save-name placeholder="e.g. Department format" class="field mt-1 !py-2 text-sm text-ink" /></label>
+        <button type="button" data-save class="cursor-pointer rounded-lg border border-line px-3 py-2">Save</button>
+        <button type="button" data-delete class="cursor-pointer rounded-lg px-3 py-2 text-[#d63d4d]">Delete</button>
+        <span data-save-note role="status" class="text-muted"></span>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="card p-4 lg:p-5">
+      <h2 class="text-lg"><span class="mr-2 inline-flex size-6 items-center justify-center rounded-full bg-ink text-sm text-white">3</span>Check it, then download</h2>
+      <p data-count class="mt-1 text-sm text-muted"></p>
+      <p data-pending-note hidden class="mt-2 rounded-xl border border-sun bg-sun/30 p-3 text-sm"></p>
+      <div class="mt-3 overflow-x-auto rounded-xl border border-line">
+        <table data-preview class="w-full min-w-max border-collapse text-left text-sm"></table>
+      </div>
+      <p class="mt-1 text-xs text-muted">This shows the first few rows. The file has every student.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" data-download-xlsx class="btn btn-dark cursor-pointer text-sm">Download Excel (.xlsx)</button>
+        <button type="button" data-download-csv class="btn btn-line cursor-pointer text-sm">Download CSV</button>
+      </div>
+      <p data-download-note role="status" class="mt-2 text-sm text-muted"></p>
+    </section>
+  </div>
+
+  <script>
+    import '../scripts/grade-sheets';
+  </script>
+</Dash>

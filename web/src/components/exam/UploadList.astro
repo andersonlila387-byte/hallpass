@@ -1,0 +1,20 @@
+---
+// The "choose a file, check the columns" box. Wired up by bindUpload in scripts/sheet.ts.
+const columns = [['matric', 'Matric number'], ['reg', 'Registration number'], ['name', 'Full name'], ['department', 'Department'], ['level', 'Level']] as const;
+---
+
+<div data-upload>
+  <label class="block text-sm font-semibold">Choose a file
+    <input data-list-file type="file" accept=".xlsx,.csv,text/csv" class="field mt-1.5 font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-mist file:px-3 file:py-1" />
+  </label>
+  <p data-list-error role="alert" class="mt-2 text-sm text-[#d63d4d]"></p>
+  <div data-mapping hidden class="mt-4 rounded-2xl bg-mist p-4">
+    <p class="text-sm font-semibold">Check the columns <span data-map-count class="font-normal text-muted"></span></p>
+    <div class="mt-2 grid gap-3 sm:grid-cols-3">
+      {columns.map(([k, t]) => (
+        <label class="text-sm">{t}<select data-map={k} class="field mt-1"></select></label>
+      ))}
+    </div>
+    <button type="button" data-map-apply class="btn btn-dark mt-4 cursor-pointer text-sm">Use this file</button>
+  </div>
+</div>

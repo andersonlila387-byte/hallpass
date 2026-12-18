@@ -1,0 +1,38 @@
+---
+// Frame for the platform admin area: sign-in check, side menu, top bar.
+import Base from './Base.astro';
+import Sidebar from '../components/dash/Sidebar.astro';
+import AdminHeader from '../components/dash/AdminHeader.astro';
+
+interface Props { title: string; description: string; sample?: 'all' | 'mixed' }
+const { title, description, sample } = Astro.props;
+const notes = {
+  all: 'Sample data. These numbers are made up until exams are saved on the server. Your actions here are kept on this device only.',
+  mixed: 'Lecturers are real. The chart, live exams and reports are sample data until exams are saved on the server.',
+};
+---
+
+<Base title={`${title} — HallPass admin`} description={description}>
+  <meta name="robots" content="noindex" />
+  <!-- The page stays hidden until the server confirms an admin is signed in (see scripts/admin-live.ts). -->
+  <script is:inline>document.documentElement.dataset.auth = 'checking';</script>
+  <style is:inline>
+    [data-auth='checking'] main { visibility: hidden; }
+    [data-auth='offline'] main > *:not([data-offline]) { display: none; }
+    [data-offline] { display: none; }
+    [data-auth='offline'] [data-offline] { display: block; }
+  </style>
+  <div class="min-h-screen bg-mist sm:flex">
+    <Sidebar admin />
+    <main class="min-w-0 flex-1 space-y-3 p-3 pb-24 sm:pb-3 lg:space-y-4 lg:p-4">
+      <AdminHeader title={title} />
+      <section data-offline class="card p-6 text-center">
+        <h2 class="text-xl">Cannot reach the server</h2>
+        <p data-offline-text class="mt-2 text-sm text-muted">Check that the HallPass server is running, then try again.</p>
+        <button type="button" data-retry class="btn btn-dark mt-4 cursor-pointer text-sm">Try again</button>
+      </section>
+      {sample && <p class="rounded-xl bg-[#fff6d6] px-4 py-2 text-sm">{notes[sample]}</p>}
+      <slot />
+    </main>
+  </div>
+</Base>

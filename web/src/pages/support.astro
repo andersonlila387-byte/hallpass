@@ -1,0 +1,120 @@
+---
+import Dash from '../layouts/Dash.astro';
+import Icon from '../components/dash/Icon.astro';
+
+const steps = [
+  ['Create the exam', 'Exams, then Create exam. Add the questions, choose who can write, and publish.'],
+  ['Open the start page', 'On exam day, open the exam. Pin the venue, then share the hall PIN and the course code.'],
+  ['Students join', 'They enter their number and the code. You approve anyone who is not on the list.'],
+  ['Watch it live', 'Live monitor shows who is writing, who finished, and who has a network problem.'],
+  ['Mark and download', 'Results has theory marking. Grade sheets gives you the Excel file arranged your way.'],
+];
+
+const topics: { title: string; items: { q: string; a: string }[] }[] = [
+  { title: 'Before the exam', items: [
+    { q: 'How do I let only my class write?', a: 'In Create exam, step 4, choose “Only students on my list” and upload an Excel or CSV file with their matric or registration numbers. Anyone not on the list must send a join request that you approve.' },
+    { q: 'Can I reuse questions from an earlier exam?', a: 'Yes. Save questions to the Question bank, then use “From question bank” in Create exam to add them to any new exam.' },
+    { q: 'How do I give a student extra time?', a: 'In Create exam, put their matric or registration number in “Students who get extra time” and set the percentage. The timer for them is longer by that much.' },
+    { q: 'What does the hall PIN do?', a: 'It is a 4-digit code you show in the hall. Students must type it to enter, so someone outside the hall cannot join.' },
+    { q: 'Can I change the exam after publishing?', a: 'You can edit it until it starts. Once students have joined, avoid changing questions, because answers already given may no longer match.' },
+  ] },
+  { title: 'On exam day', items: [
+    { q: 'A student cannot join. What do I check?', a: 'Check they typed their number the way it is on your list, and the right course code and hall PIN. If they are not on the list, approve their join request on the start page.' },
+    { q: 'A student lost their network. Do they lose their answers?', a: 'No. Answers are saved on their device while they write and sent when the network returns. Live monitor shows them under “Network problem”.' },
+    { q: 'How do I give everyone more time?', a: 'Open the exam in Live monitor, then Exam controls. Add 5, 10 or 15 minutes. Nothing changes until you press it.' },
+    { q: 'How do I cancel an exam?', a: 'Live monitor, open the exam, Exam controls, Cancel exam. Students see a message to stop writing and wait for instructions.' },
+    { q: 'A student’s phone died or they submitted by mistake. Can they write again?', a: 'Yes. In the exam’s Live monitor page, select the student and press “Allow retake”. Their first attempt is kept in an archive. Add time first if the exam is already over.' },
+  ] },
+  { title: 'Results and grade sheets', items: [
+    { q: 'Why does a result show a clock icon?', a: 'The student has theory answers you have not marked yet. Mark them on the Results page. The score shown includes everything marked so far.' },
+    { q: 'How do I download results in my department’s format?', a: 'Grade sheets. Arrange the columns in the order you want, or upload your department’s blank sheet to copy its headings, then Download Excel.' },
+    { q: 'Can I change a student’s mark?', a: 'Yes. In Results, Edit lets you change the theory marks or add an adjustment, with the total kept within the exam’s marks.' },
+    { q: 'Can I change the grading scale?', a: 'Yes, in Grade sheets under Grading scale. The standard scale starts A at 70, B at 60, C at 50, D at 45 and E at 40.' },
+  ] },
+  { title: 'Your account and data', items: [
+    { q: 'Where is my data kept?', a: 'For now, in this browser on this device only. Use Settings, Data on this device, to download a backup. Students cannot yet use their own phones until the server is built.' },
+    { q: 'I cleared my browser and lost everything.', a: 'Data lives in the browser, so clearing it removes it. If you downloaded a backup, restore it in Settings. Otherwise it cannot be recovered.' },
+    { q: 'Should I use real student details now?', a: 'Not yet. HallPass is still being built. Use made-up names and numbers while you try it.' },
+  ] },
+];
+---
+
+<Dash title="Help & support" description="Answers, a quick guide to exam day, and how to report a problem.">
+  <header class="card p-4 lg:px-5">
+    <h1 class="text-2xl tracking-tight">Help &amp; support</h1>
+    <p class="text-sm text-muted">Answers to common questions, and a way to report a problem.</p>
+    <label class="relative mt-3 block sm:max-w-md">
+      <span class="sr-only">Search help</span>
+      <Icon name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <input data-search type="search" placeholder="Search, for example “retake” or “extra time”" class="field !pl-9 !py-2.5 text-ink" />
+    </label>
+  </header>
+
+  <section class="card p-4 lg:p-5" data-guide>
+    <h2 class="text-lg">Exam day in five steps</h2>
+    <ol class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {steps.map(([t, d], i) => (
+        <li class="rounded-xl bg-mist p-3">
+          <span class="flex size-7 items-center justify-center rounded-full bg-ink text-sm text-white">{i + 1}</span>
+          <p class="mt-2 font-semibold">{t}</p>
+          <p class="mt-1 text-sm text-muted">{d}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <div class="grid gap-3 lg:grid-cols-3 lg:gap-4">
+    <div class="space-y-3 lg:col-span-2 lg:space-y-4">
+      {topics.map((t) => (
+        <section class="card p-4 lg:p-5" data-topic>
+          <h2 class="text-lg">{t.title}</h2>
+          <div class="mt-2 divide-y divide-line">
+            {t.items.map((f) => (
+              <details class="group py-3" data-faq>
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
+                  <span data-q>{f.q}</span><span class="text-xl text-royal group-open:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <p class="mt-2 text-sm text-muted" data-a>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p data-none hidden class="card p-6 text-center text-muted">Nothing matches that. Try a shorter word, or report it on the right.</p>
+    </div>
+
+    <form data-report class="card h-fit space-y-3 p-4 lg:sticky lg:top-4 lg:p-5" novalidate>
+      <div>
+        <h2 class="text-lg">Report a problem</h2>
+        <p class="text-sm text-muted">Tell us what happened. We add your browser and screen details, but never your students’ names or answers.</p>
+      </div>
+      <label class="block text-sm text-muted">What is it about?
+        <select name="topic" class="field mt-1 !py-2.5 text-ink">
+          <option value="Bug">Something is not working</option><option value="Bug">I could not join or start an exam</option><option value="Wrong results">Results or marks look wrong</option><option value="Bug">Excel file or grade sheet</option><option value="Cheating tool">A cheating tool or trick</option><option value="Spam link">A spam or fake exam link</option><option value="Harassment">Harassment or misuse of student data</option><option value="Data request">Delete my data</option><option value="Bug">I have a suggestion or something else</option>
+        </select>
+      </label>
+      <label class="block text-sm text-muted">Which page were you on?
+        <select name="page" class="field mt-1 !py-2.5 text-ink">
+          <option value="">Not sure</option><option>Dashboard</option><option>Exams</option><option>Create exam</option><option>Students</option><option>Live monitor</option><option>Question bank</option><option>Results</option><option>Grade sheets</option><option>Settings</option>
+        </select>
+      </label>
+      <label class="block text-sm text-muted">What happened?
+        <textarea name="what" rows="5" class="field mt-1 text-ink" placeholder="What did you do, what did you expect, and what happened instead?"></textarea>
+      </label>
+      <label class="block text-sm text-muted">Your email or exam code (optional)
+        <input name="contact" maxlength="200" autocomplete="email" class="field mt-1 text-ink" placeholder="So the admin can reply, or find the exam" />
+      </label>
+      <p data-report-error role="alert" class="text-sm text-[#d63d4d]"></p>
+      <div class="flex flex-wrap gap-2 text-sm">
+        <button class="btn btn-dark cursor-pointer">Send report</button>
+        <button type="button" data-report-file class="btn btn-line cursor-pointer">Save a copy as a file</button>
+      </div>
+      <p data-report-note role="status" class="text-sm text-[#14804a]"></p>
+      <p class="text-xs text-muted">Goes straight to the platform admin. Leave contact blank to stay anonymous; add an email only if you want an answer.</p>
+    </form>
+  </div>
+
+  <script>
+    import '../scripts/support';
+  </script>
+</Dash>

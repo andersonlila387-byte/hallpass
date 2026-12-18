@@ -1,0 +1,89 @@
+---
+import Dash from '../layouts/Dash.astro';
+
+const label = 'text-sm text-muted';
+const input = 'field mt-1 !py-2.5 text-ink';
+const h = 'text-lg';
+---
+
+<Dash title="Settings" description="Your details and the settings new exams start with.">
+  <header class="card p-4 lg:px-5">
+    <h1 class="text-2xl tracking-tight">Settings</h1>
+    <p class="text-sm text-muted">Your details, and what a new exam starts with.</p>
+  </header>
+
+  <div class="grid gap-3 lg:grid-cols-2 lg:gap-4">
+    <!-- Profile -->
+    <form data-profile class="card space-y-3 p-4 lg:p-5" novalidate>
+      <div>
+        <h2 class={h}>Your details</h2>
+        <p class="text-sm text-muted">Shown in the side menu.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <label class={label}>Title
+          <select name="title" class={input}>{['Prof', 'Dr', 'Mr', 'Mrs', 'Ms', 'Engr', ''].map((t) => <option value={t}>{t || 'None'}</option>)}</select>
+        </label>
+        <label class={`${label} col-span-2`}>Name<input name="name" class={input} autocomplete="name" /></label>
+      </div>
+      <label class={`${label} block`}>Email<input name="email" type="email" class={input} autocomplete="email" /></label>
+      <label class={`${label} block`}>Institution (optional)<input name="institution" class={input} placeholder="Name of your university" /></label>
+      <p data-profile-error role="alert" class="text-sm text-[#d63d4d]"></p>
+      <div class="flex items-center gap-3">
+        <button class="btn btn-dark cursor-pointer text-sm">Save details</button>
+        <span data-profile-note role="status" class="text-sm text-[#14804a]"></span>
+      </div>
+      <p class="text-xs text-muted">Your sign-in email cannot be changed here. To change your password, use “Forgot your password?” on the sign-in page.</p>
+    </form>
+
+    <!-- New exam defaults -->
+    <form data-defaults class="card space-y-3 p-4 lg:p-5" novalidate>
+      <div>
+        <h2 class={h}>New exam defaults</h2>
+        <p class="text-sm text-muted">These fill in the Create exam form for you. You can still change them on each exam.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class={label}>Academic session<input name="session" class={input} placeholder="2026/2027" /></label>
+        <label class={label}>Department<input name="department" class={input} placeholder="Computer Science" /></label>
+        <label class={label}>Pass mark (%)<input name="passMark" type="number" min="0" max="100" class={input} /></label>
+        <label class={label}>Duration (minutes)<input name="minutes" type="number" min="1" max="480" class={input} /></label>
+        <label class={label}>Late entry (minutes)<input name="late" type="number" min="0" max="60" class={input} /></label>
+        <label class={label}>Allowed distance (metres)<input name="radius" type="number" min="20" max="2000" class={input} /></label>
+        <label class={`${label} col-span-2`}>Extra time for students who need it (%)<input name="extraPercent" type="number" min="0" max="100" class={input} /></label>
+      </div>
+      <p data-defaults-error role="alert" class="text-sm text-[#d63d4d]"></p>
+      <div class="flex flex-wrap items-center gap-3">
+        <button class="btn btn-dark cursor-pointer text-sm">Save defaults</button>
+        <button type="button" data-defaults-reset class="cursor-pointer text-sm text-royal hover:underline">Use the standard values</button>
+        <span data-defaults-note role="status" class="text-sm text-[#14804a]"></span>
+      </div>
+    </form>
+
+    <!-- Shortcuts -->
+    <section class="card p-4 lg:p-5">
+      <h2 class={h}>Other settings</h2>
+      <ul class="mt-2 divide-y divide-line text-sm">
+        <li class="flex items-center justify-between gap-3 py-3"><span><span class="block font-semibold">Grading scale</span><span class="text-muted">Where A, B, C and the rest start. Used in grade sheets.</span></span><a href="/grade-sheets" class="shrink-0 text-royal hover:underline">Open</a></li>
+        <li class="flex items-center justify-between gap-3 py-3"><span><span class="block font-semibold">Saved grade sheet layouts</span><span class="text-muted">Your column arrangements for the Excel file.</span></span><a href="/grade-sheets" class="shrink-0 text-royal hover:underline">Open</a></li>
+        <li class="flex items-center justify-between gap-3 py-3"><span><span class="block font-semibold">Students register</span><span class="text-muted">Who is registered, by faculty, department and level.</span></span><a href="/students" class="shrink-0 text-royal hover:underline">Open</a></li>
+      </ul>
+    </section>
+
+    <!-- AI -->
+    <section data-ai></section>
+
+    <!-- This device -->
+    <section class="card space-y-3 p-4 lg:p-5">
+      <div>
+        <h2 class={h}>This device</h2>
+        <p class="text-sm text-muted">Your exams, students and results are kept safely on the HallPass server. This browser only holds a temporary copy so pages open quickly.</p>
+      </div>
+      <button type="button" data-clear-copy class="btn btn-line cursor-pointer text-sm">Clear this device’s copy</button>
+      <p data-data-note role="status" class="text-sm text-muted"></p>
+    </section>
+  </div>
+
+  <script>
+    import '../scripts/settings';
+    import '../scripts/ai-settings';
+  </script>
+</Dash>

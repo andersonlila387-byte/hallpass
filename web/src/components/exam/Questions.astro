@@ -1,0 +1,72 @@
+---
+// Blank question cards that the form script copies.
+const types = { objective: 'Objective', truefalse: 'True or false', theory: 'Theory' } as const;
+---
+
+{(Object.keys(types) as (keyof typeof types)[]).map((type) => (
+  <template data-template={type}>
+    <li class="card p-4" data-question data-type={type}>
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-sm font-semibold">Question <span data-number></span> · {types[type]}</p>
+        <div class="flex items-center gap-4 text-sm">
+          <button type="button" data-save-bank class="cursor-pointer text-royal">Save to bank</button>
+          <button type="button" data-remove class="cursor-pointer text-[#d63d4d]">Remove</button>
+        </div>
+      </div>
+
+      <textarea data-q="text" rows="2" aria-label="Question" placeholder="Type the question, or add a picture of it" class="field mt-3"></textarea>
+      <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        <label class="cursor-pointer rounded-lg border border-line px-3 py-2 text-royal has-focus-visible:outline-2">
+          Upload a picture<input data-image type="file" accept="image/*" class="sr-only" />
+        </label>
+        <button type="button" data-clear hidden class="cursor-pointer text-[#d63d4d]">Remove picture</button>
+      </div>
+      <img data-preview hidden alt="Picture of the question" class="mt-3 max-h-60 rounded-xl border border-line" />
+
+      {type === 'theory' ? (
+        <div class="mt-3 grid gap-3">
+          <label class="text-sm">Answer format
+            <select data-q="format" class="field mt-1.5">
+              <option value="short">Short answer</option>
+              <option value="essay">Long answer</option>
+              <option value="number">Number</option>
+              <option value="photo">Photo of written work</option>
+            </select>
+          </label>
+          <label class="text-sm">Correct answer or marking points
+            <textarea data-q="answer" rows="3" class="field mt-1.5" placeholder="What a full-mark answer must contain"></textarea>
+          </label>
+          <label class="text-sm sm:col-span-2">Marking rubric (optional)
+            <textarea data-q="rubric" rows="3" class="field mt-1.5" placeholder={'One line each: what, then marks\nDefinition: 2\nExample: 3\nNeatness: 1'}></textarea>
+            <span class="mt-1 block text-xs text-muted">When you mark, you tick the points the student earned and the mark adds up for you.</span>
+          </label>
+        </div>
+      ) : (
+        <div>
+          <p class="mt-3 text-xs text-muted">{type === 'objective' ? 'Type the options, then select the correct one.' : 'Select the correct answer.'}</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            {(type === 'objective' ? ['A', 'B', 'C', 'D'] : ['True', 'False']).map((k, i) => (
+              <label class="flex items-center gap-2 rounded-xl border border-line px-3 py-2 has-checked:border-royal has-checked:bg-royal/5">
+                <input type="radio" data-correct value={i} aria-label={`${k} is correct`} class="size-4 shrink-0 accent-royal" />
+                <span class="text-sm text-muted">{k}</span>
+                {type === 'objective'
+                  ? <input data-option aria-label={`Option ${k}`} placeholder={`Option ${k}`} class="w-full min-w-0 bg-transparent text-sm outline-none focus-visible:underline" />
+                  : <input data-option type="hidden" value={k} />}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div class="mt-3 flex flex-wrap items-center gap-4 text-sm">
+        <label class="flex items-center gap-2">Marks<input data-q="marks" type="number" min="1" value={type === 'theory' ? 10 : 1} class="field !w-24" /></label>
+        <label class="flex items-center gap-2">Students must
+          <select data-q="need" class="field !w-auto">
+            <option value="compulsory">answer it (compulsory)</option>
+            <option value="elective">choose it (elective)</option>
+          </select>
+        </label>
+      </div>
+    </li>
+  </template>
+))}

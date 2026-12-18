@@ -1,0 +1,26 @@
+---
+import AdminAuth from '../../layouts/AdminAuth.astro';
+---
+
+<AdminAuth title="Admin sign in" description="Sign in to the HallPass admin area.">
+  <h1 class="text-3xl tracking-tight">Admin sign in</h1>
+  <p class="mt-1 text-sm text-muted">Welcome back. Enter your admin details.</p>
+  <form data-login novalidate class="mt-6 space-y-4">
+    <label class="block text-sm font-semibold">Email<input name="email" type="email" autocomplete="username" class="field mt-1.5 font-normal" placeholder="you@example.com" /></label>
+    <label class="block text-sm font-semibold">Password<input name="password" type="password" autocomplete="current-password" class="field mt-1.5 font-normal" placeholder="Your password" /></label>
+    <label class="flex cursor-pointer items-center gap-2 text-sm"><input data-show type="checkbox" class="size-4 accent-royal" />Show password</label>
+    <p data-error role="alert" class="text-sm text-[#d63d4d] empty:hidden"></p>
+    <button data-submit class="btn btn-dark w-full cursor-pointer disabled:opacity-60">Sign in</button>
+  </form>
+  <details class="mt-6 text-sm text-muted">
+    <summary class="cursor-pointer">Forgot your password?</summary>
+    <form data-forgot novalidate class="mt-3 flex gap-2">
+      <input data-forgot-email type="email" aria-label="Your email" placeholder="you@example.com" class="field min-w-0 flex-1 !py-2 text-ink" />
+      <button class="btn btn-line cursor-pointer !py-2 text-sm text-ink">Send link</button>
+    </form>
+    <p data-forgot-msg role="status" class="mt-2 text-xs empty:hidden"></p>
+  </details>
+  <script>
+    import '../../scripts/admin-login';
+  </script>
+</AdminAuth>

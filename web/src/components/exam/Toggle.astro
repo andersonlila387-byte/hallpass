@@ -1,0 +1,9 @@
+---
+interface Props { name: string; label: string; hint?: string; on?: boolean }
+const { name, label, hint, on = false } = Astro.props;
+---
+
+<label class="flex cursor-pointer items-center justify-between gap-4 border-b border-line py-3 last:border-0">
+  <span><span class="block text-sm font-semibold">{label}</span>{hint && <span class="block text-xs text-muted">{hint}</span>}</span>
+  <input type="checkbox" name={name} checked={on} class="size-5 shrink-0 accent-royal" />
+</label>

@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Palette sampled from the reference design. */
+@theme inline {
+  --font-sans: var(--font-outfit);
+  --color-ink: #0b0f1c;
+  --color-muted: #555b6b;
+  --color-mist: #eef2fb;
+  --color-line: #e6e9f2;
+  --color-sky: #98b2ff;
+  --color-royal: #4e5dfe;
+  --color-sun: #ffdb5c;
+  --color-cloud: #e8eaee;
+}
+
+@theme {
+  --shadow-card: 0 14px 40px -12px rgb(40 56 104 / 0.22), 0 2px 8px -2px rgb(40 56 104 / 0.08);
+  --animate-float: float 7s ease-in-out infinite;
+  @keyframes float {
+    50% { translate: 0 -10px; }
+  }
+}
+
+@utility btn {
+  display: inline-block;
+  border-radius: 9999px;
+  padding: 0.7rem 1.5rem;
+  font-weight: 500;
+}
+@utility btn-dark {
+  background: linear-gradient(180deg, #2c3552, #05070f);
+  color: #fff;
+}
+@utility btn-line {
+  border: 1px solid rgb(11 15 28 / 0.45);
+}
+@utility card {
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+@utility chip {
+  display: inline-block;
+  border-radius: 9999px;
+  background: var(--color-mist);
+  padding: 0.3rem 1rem;
+  font-size: 0.8rem;
+}
+
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; }
+}
+
+/* Full-screen sheet that slides up from the bottom. */
+.sheet {
+  translate: 0 100%;
+  transition: translate 0.35s cubic-bezier(0.32, 0.72, 0, 1), display 0.35s allow-discrete, overlay 0.35s allow-discrete;
+}
+.sheet:popover-open { translate: 0 0; }
+@starting-style {
+  .sheet:popover-open { translate: 0 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet { transition: none; }
+}
+
+@utility field {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  padding: 0.65rem 1rem;
+  font-size: 0.9rem;
+}
+
+/* Dark mode, used in the exam room */
+[data-theme='dark'] { color-scheme: dark; }
+[data-theme='dark'] body { background: #0b0f1c; color: #eef2fb; }
+[data-theme='dark'] .bg-white { background-color: #0b0f1c; }
+[data-theme='dark'] .bg-white\/90, [data-theme='dark'] .bg-white\/95 { background-color: rgb(11 15 28 / 0.92); }
+[data-theme='dark'] .bg-mist { background-color: #171e36; }
+[data-theme='dark'] .border-line, [data-theme='dark'] .divide-line > * { border-color: #2a3254; }
+[data-theme='dark'] .bg-line { background-color: #2a3254; color: #eef2fb; }
+[data-theme='dark'] .text-muted { color: #a8afc6; }
+[data-theme='dark'] .bg-ink { background-color: #eef2fb; color: #0b0f1c; }
+[data-theme='dark'] .field, [data-theme='dark'] textarea, [data-theme='dark'] input:not([type='radio']) { background-color: #121832; color: #eef2fb; border-color: #2a3254; }
+[data-theme='dark'] .hover\:bg-mist:hover { background-color: #1e2748; }
+[data-theme='dark'] .has-checked\:bg-royal\/5:has(:checked) { background-color: rgb(78 93 254 / 0.18); }
+[data-theme='dark'] dialog { background-color: #0b0f1c; color: #eef2fb; }
+[data-theme='dark'] [data-calc-tab][aria-selected='true'] { background-color: #2a3254; }

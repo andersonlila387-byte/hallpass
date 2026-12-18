@@ -1,0 +1,14 @@
+---
+// Globe with orbit rings.
+---
+
+<div class="relative mx-auto h-[20rem] max-w-6xl sm:h-[30rem]" aria-hidden="true">
+  <div class="absolute inset-x-0 -top-6 bottom-0 overflow-hidden [mask-image:linear-gradient(#000_70%,transparent)]">
+    <img src="/globe.svg" alt="" width="1000" height="1000" class="absolute left-1/2 top-10 w-[34rem] max-w-none -translate-x-1/2 sm:w-[52rem]" />
+  </div>
+  <svg viewBox="0 0 1200 540" class="absolute inset-0 size-full overflow-visible" fill="none">
+    <ellipse cx="600" cy="250" rx="560" ry="150" transform="rotate(-7 600 250)" stroke="#2b3a67" stroke-opacity=".55" />
+    <ellipse cx="600" cy="265" rx="540" ry="170" transform="rotate(8 600 265)" stroke="#2b3a67" stroke-opacity=".35" />
+    <ellipse cx="600" cy="250" rx="660" ry="220" stroke="#98b2ff" stroke-dasharray="2 9" stroke-width="2" />
+  </svg>
+</div>

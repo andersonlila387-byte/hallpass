@@ -1,0 +1,44 @@
+---
+import Admin from '../../layouts/Admin.astro';
+
+const parts = ['Web app', 'API server', 'Database', 'Redis and job queue', 'File storage', 'Email sending', 'Backups'];
+const numbers = [
+  ['maxStudents', 'Most students in one exam', 'Stops one exam from using the whole server.'],
+  ['examsPerDay', 'Most exams a lecturer can start in a day', 'Stops spam.'],
+  ['aiCalls', 'AI suggestions per lecturer each month', 'Uses the lecturer’s own key, so this only protects the queue.'],
+  ['signupsPerHour', 'Sign-ups from one place in an hour', 'Slows down fake accounts.'],
+] as const;
+---
+
+<Admin title="System" description="Platform health and limits.">
+  <header class="card p-4 lg:px-5">
+    <h1 class="text-2xl tracking-tight">System</h1>
+    <p class="text-sm text-muted">Health of each part, and the fair-use limits that keep a free platform safe</p>
+  </header>
+
+  <section class="card p-4 lg:p-6">
+    <h2 class="text-lg">Health</h2>
+    <p class="mt-1 text-sm text-muted">The API server and database report live. The other parts are not built yet.</p>
+    <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {parts.map((p) => <li class="flex items-center justify-between rounded-xl border border-line px-3 py-2.5 text-sm"><span>{p}</span><span class="rounded-full bg-cloud px-2.5 py-0.5 text-xs text-muted">Not connected</span></li>)}
+    </ul>
+  </section>
+
+  <section data-admin="system" class="card p-4 lg:p-6">
+    <h2 class="text-lg">Rules and limits</h2>
+    <div class="mt-2">
+      <label class="flex cursor-pointer items-center justify-between gap-4 border-b border-line py-3"><span><span class="block text-sm font-semibold">Anyone can sign up</span><span class="block text-xs text-muted">Turn off to pause new accounts, for example during an attack.</span></span><input data-limit="openSignup" type="checkbox" class="size-5 shrink-0 accent-royal" /></label>
+      <label class="flex cursor-pointer items-center justify-between gap-4 border-b border-line py-3"><span><span class="block text-sm font-semibold">Lecturers must verify their email</span><span class="block text-xs text-muted">A lecturer cannot start an exam until they do.</span></span><input data-limit="verifyEmail" type="checkbox" class="size-5 shrink-0 accent-royal" /></label>
+      {numbers.map(([key, label, hint]) => (
+        <label class="flex items-center justify-between gap-4 border-b border-line py-3 last:border-0"><span><span class="block text-sm font-semibold">{label}</span><span class="block text-xs text-muted">{hint}</span></span><input data-limit={key} type="number" min="1" class="field !w-28 shrink-0" /></label>
+      ))}
+    </div>
+    <p data-saved role="status" class="mt-2 text-sm text-muted"></p>
+  </section>
+
+  <section class="card p-4 lg:p-6"><h2 class="text-lg">Admin activity</h2><ul data-log="server" class="mt-2"></ul></section>
+  <script>
+    import '../../scripts/admin';
+    import '../../scripts/admin-live';
+  </script>
+</Admin>

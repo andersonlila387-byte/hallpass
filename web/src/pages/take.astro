@@ -1,0 +1,284 @@
+---
+// The student's exam room: join, wait for the lecturer, count down, write, submit.
+import Base from '../layouts/Base.astro';
+
+const icon = {
+  clock: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3M12 14.5v2',
+  warn: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  stop: 'M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4.5-5.5 8-5.5s7 1.5 8 5.5',
+  bookmark: 'M7 4h10v16l-5-4-5 4z',
+  moon: 'M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z',
+  calc: 'M7 3h10a1 1 0 011 1v16a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zM8.5 6.5h7M9 11h.01M12 11h.01M15 11h.01M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h.01M15 18h.01',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  close: 'M6 6l12 12M18 6L6 18',
+};
+const legend = [['answered', 'Answered', 'bg-[#14804a]'], ['skipped', 'Not answered', 'bg-[#f6c9ce]'], ['review', 'Marked for review', 'bg-royal'], ['new', 'Not visited', 'bg-line']];
+---
+
+<Base title="Exam — HallPass" description="Join and write your exam.">
+  <meta name="robots" content="noindex" />
+  <div class="flex min-h-screen flex-col bg-mist">
+    <header class="sticky top-0 z-20 border-b border-line bg-white/90 backdrop-blur">
+      <div class="flex h-14 items-center justify-between gap-3 px-4">
+        <p class="flex min-w-0 items-center gap-2.5">
+          <img src="/icon-96.png" alt="HallPass" width="32" height="32" class="size-8 shrink-0" />
+          <span class="truncate text-sm font-semibold" data-title>HallPass</span>
+        </p>
+        <div class="flex items-center gap-2">
+          <div data-tools hidden class="flex items-center gap-2">
+            <button type="button" data-calc-open aria-label="Calculator and rough work" title="Calculator and rough work" class="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line hover:bg-mist aria-pressed:bg-mist"><svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.calc} /></svg></button>
+            <button type="button" data-theme-toggle aria-label="Dark mode" title="Dark mode" class="flex size-9 cursor-pointer items-center justify-center rounded-full border border-line hover:bg-mist aria-pressed:bg-mist"><svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.moon} /></svg></button>
+          </div>
+          <p data-clock hidden role="timer" aria-label="Time left" class="flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-semibold tabular-nums transition-colors data-[low=warn]:border-sun data-[low=warn]:bg-sun data-[low=danger]:border-[#d63d4d] data-[low=danger]:bg-[#d63d4d] data-[low=danger]:text-white">
+            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.clock} /></svg>
+            <span data-clock-text></span>
+          </p>
+          <button type="button" data-submit class="hidden cursor-pointer rounded-full bg-royal px-5 py-2 text-sm font-semibold text-white lg:data-[show=true]:inline-flex">End test</button>
+        </div>
+      </div>
+      <div data-topbar hidden class="h-1 bg-line lg:hidden"><div data-bar class="h-full bg-royal transition-all" style="width:0%"></div></div>
+    </header>
+
+    <main class="flex w-full flex-1 flex-col p-4 data-[mode=exam]:bg-white data-[mode=exam]:p-0">
+      <!-- Exam not found -->
+      <section data-view="missing" hidden class="w-full bg-white p-6 text-center max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:z-10 max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:overflow-y-auto sm:m-auto sm:max-w-md sm:rounded-3xl sm:p-8 sm:shadow-sm">
+        <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-[#fdecee] text-[#d63d4d]"><svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.search} /></svg></span>
+        <h1 class="mt-4 text-2xl">Exam not found</h1>
+        <p class="mt-2 text-muted">Check the link your lecturer gave you.</p>
+        <a href="/exam" class="btn btn-dark mt-5 inline-flex text-sm">Enter an exam code</a>
+      </section>
+
+      <!-- Waiting for approval -->
+      <section data-view="pending" hidden class="w-full bg-white p-6 text-center max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:z-10 max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:overflow-y-auto sm:m-auto sm:max-w-md sm:rounded-3xl sm:p-8 sm:shadow-sm">
+        <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-sun/50"><svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.user} /></svg></span>
+        <h1 class="mt-4 text-2xl">Waiting for approval</h1>
+        <p class="mt-2 text-muted" data-pending-reason></p>
+        <p class="mt-2 text-muted">Your lecturer has your request. Show your ID card to the invigilator and stay on this page.</p>
+        <p class="mt-6 animate-pulse text-4xl text-royal" aria-hidden="true">• • •</p>
+      </section>
+
+      <section data-view="rejected" hidden class="w-full bg-white p-6 text-center max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:z-10 max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:overflow-y-auto sm:m-auto sm:max-w-md sm:rounded-3xl sm:p-8 sm:shadow-sm">
+        <span class="mx-auto flex size-14 items-center justify-center rounded-full bg-[#fdecee] text-[#d63d4d]"><svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.stop} /></svg></span>
+        <h1 class="mt-4 text-2xl">Not approved</h1>
+        <p class="mt-2 text-muted">Your lecturer did not approve this request. See your invigilator.</p>
+        <button type="button" data-retry class="btn btn-line mt-6 cursor-pointer">Check my details again</button>
+      </section>
+
+      <!-- Waiting room -->
+      <section data-view="wait" hidden class="w-full bg-white p-5 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:z-10 max-sm:overflow-y-auto sm:m-auto sm:max-w-xl sm:rounded-3xl sm:p-8 sm:shadow-sm">
+        <div class="mx-auto max-w-xl">
+          <p class="flex w-fit items-center gap-2 rounded-full bg-[#dff5e8] px-3.5 py-1.5 text-sm font-semibold text-[#14804a]"><span class="size-2 rounded-full bg-[#14804a]"></span>You are signed in</p>
+          <div class="mt-4 rounded-2xl bg-mist p-5 text-center" role="status">
+            <div class="flex items-center justify-center gap-1.5" aria-hidden="true">
+              <span class="size-2.5 animate-bounce rounded-full bg-royal motion-reduce:animate-none"></span>
+              <span class="size-2.5 animate-bounce rounded-full bg-royal [animation-delay:150ms] motion-reduce:animate-none"></span>
+              <span class="size-2.5 animate-bounce rounded-full bg-royal [animation-delay:300ms] motion-reduce:animate-none"></span>
+            </div>
+            <p class="mt-3 font-semibold">Waiting for your lecturer to start the exam</p>
+            <div class="mx-auto mt-3 h-1.5 max-w-xs overflow-hidden rounded-full bg-line" aria-hidden="true"><div class="h-full w-1/3 animate-pulse rounded-full bg-royal motion-reduce:animate-none"></div></div>
+            <p class="mt-3 text-sm text-muted">This page starts the exam by itself. Stay here. Do not close it or switch apps.</p>
+          </div>
+
+          <h1 class="mt-6 text-2xl tracking-tight sm:text-3xl" data-w="course">Waiting room</h1>
+          <p class="mt-1 text-muted" data-w="line"></p>
+
+          <h2 class="mt-6 text-sm font-semibold text-muted">Your details</h2>
+          <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl border border-line p-4">
+            <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Full name</dt><dd class="mt-0.5 break-words font-semibold" data-w="name">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted" data-w="idlabel">Matric number</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="id">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted">Level</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="level">—</dd></div>
+            <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Department</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="department">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted">Faculty</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="faculty">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted">Carryover student</dt><dd class="mt-0.5 text-sm font-semibold" data-w="carryover">—</dd></div>
+          </dl>
+
+          <h2 class="mt-5 text-sm font-semibold text-muted">Your exam</h2>
+          <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-4 rounded-2xl border border-line p-4">
+            <div class="min-w-0"><dt class="text-xs text-muted">Course</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="code">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted">Assessment</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="kind">—</dd></div>
+            <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Date and time</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="when">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted">Time allowed</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="minutes">—</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-muted">Questions</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="count">—</dd></div>
+            <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Venue</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="venue">—</dd></div>
+            <div class="col-span-2 min-w-0"><dt class="text-xs text-muted">Supervisor</dt><dd class="mt-0.5 break-words text-sm font-semibold" data-w="supervisor">—</dd></div>
+          </dl>
+
+          <p class="hidden" data-who></p>
+        </div>
+      </section>
+
+      <!-- Countdown -->
+      <section data-view="count" hidden class="w-full bg-white p-6 text-center max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:z-10 max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:overflow-y-auto sm:m-auto sm:max-w-md sm:rounded-3xl sm:p-8 sm:shadow-sm">
+        <p class="text-sm font-semibold uppercase tracking-wide text-royal">Get ready</p>
+        <p class="mt-1 text-muted">The paper opens in</p>
+        <p class="mx-auto mt-3 w-fit rounded-3xl bg-ink px-8 py-4 text-6xl tabular-nums text-white sm:text-7xl" data-count role="timer" aria-live="off"></p>
+        <h2 class="mt-7 text-left text-sm font-semibold">Remember</h2>
+        <ul data-rules class="mt-2 list-disc space-y-1 pl-5 text-left text-sm text-muted"></ul>
+      </section>
+
+      <!-- Ready: PIN and start -->
+      <form data-view="ready" hidden class="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-white px-6 py-6">
+        <img src="/logo.webp" alt="HallPass" width="541" height="192" class="h-11 w-auto self-start" />
+        <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8 text-center">
+          <span data-ready-icon class="mx-auto flex size-16 items-center justify-center rounded-full bg-royal/10 text-royal"><svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z" /></svg></span>
+          <h1 class="mt-5 text-3xl tracking-tight" data-ready-title>Enter the exam code</h1>
+          <p class="mt-2 text-muted" data-ready-note></p>
+          <label data-pin-row class="mt-8 block text-left text-sm font-semibold">Exam code
+            <input name="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000" class="field mt-2 !rounded-2xl !py-4 text-center text-4xl font-semibold tracking-[0.5em]" />
+          </label>
+          <p data-ready-error role="alert" class="mt-3 text-sm text-[#d63d4d] empty:hidden"></p>
+          <p data-ready-left class="mt-6 rounded-xl bg-sun/40 p-3 text-sm"></p>
+          <button class="btn btn-dark mt-4 w-full cursor-pointer !py-4 disabled:cursor-not-allowed disabled:opacity-40">Start exam</button>
+          <p class="mt-4 text-xs text-muted">The code is shown in the exam hall. If you are late, you will not be allowed in.</p>
+        </div>
+      </form>
+
+      <!-- Writing -->
+      <section data-view="exam" hidden class="flex flex-1">
+        <!-- Question list, large screens -->
+        <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 flex-col overflow-y-auto border-r border-line bg-white p-5 lg:flex">
+          <h2 class="text-lg">All questions</h2>
+          <p class="mt-0.5 text-sm text-muted" data-progress></p>
+          <div class="mt-5"><nav data-palette aria-label="Questions" class="grid grid-cols-5 gap-2"></nav></div>
+          <div class="mt-6 border-t border-line pt-5">
+            <ul class="space-y-2 text-sm">
+                {legend.map(([k, t, c]) => (
+                  <li class="flex items-center justify-between gap-3"><span class="flex items-center gap-2.5"><span class={`size-3.5 rounded-full ${c}`}></span>{t}</span><span class="tabular-nums text-muted" data-n={k}>0</span></li>
+                ))}
+              </ul>
+          </div>
+          <p class="mt-auto truncate pt-6 text-sm text-muted" data-me></p>
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+          <p data-warn hidden role="alert" class="m-4 mb-0 flex items-start gap-3 rounded-2xl bg-sun p-4 text-sm"><svg viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.warn} /></svg><span data-warn-text></span></p>
+
+          <div class="mx-auto w-full max-w-3xl flex-1 p-4 sm:p-8">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="mr-1 text-2xl font-semibold" data-qno></h1>
+              <span class="rounded-full border border-line px-3 py-1 text-xs" data-qtype></span>
+              <span class="rounded-full border border-line px-3 py-1 text-xs" data-qmeta></span>
+              <button type="button" data-mark aria-pressed="false" class="ml-auto flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-sm hover:bg-mist aria-pressed:border-royal aria-pressed:bg-royal/10 aria-pressed:text-royal">
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.bookmark} /></svg>
+                <span data-mark-text>Mark for review</span>
+              </button>
+            </div>
+            <p class="mt-6 whitespace-pre-wrap text-lg leading-relaxed sm:text-xl" data-qtext></p>
+            <img data-qimage hidden alt="Question picture" class="mt-4 max-w-full rounded-2xl" />
+            <div data-answer class="mt-6 space-y-3"></div>
+            <button type="button" data-clear hidden class="mt-4 cursor-pointer text-sm text-muted underline hover:text-ink">Clear my answer</button>
+          </div>
+
+          <!-- Previous, question number, next -->
+          <div class="sticky bottom-0 z-10 border-t border-line bg-white/95 backdrop-blur">
+            <div class="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 p-3 sm:px-8">
+              <button type="button" data-prev class="flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-mist disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent">← Previous</button>
+              <button type="button" data-jump class="flex cursor-pointer items-center gap-2 rounded-full bg-mist px-4 py-2.5 text-sm font-semibold tabular-nums lg:pointer-events-none">
+                <svg viewBox="0 0 24 24" class="size-4 lg:hidden" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.grid} /></svg>
+                <span data-jump-text></span>
+              </button>
+              <button type="button" data-next class="flex cursor-pointer items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">Next →</button>
+              <button type="button" data-submit data-finish hidden class="cursor-pointer rounded-full bg-royal px-5 py-2.5 text-sm font-semibold text-white">Submit</button>
+            </div>
+            <p class="pb-2 text-center text-xs text-muted" data-saved role="status"></p>
+          </div>
+        </div>
+
+        <!-- Question list, phones -->
+        <dialog data-sheet class="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85vh] w-full max-w-none overflow-y-auto rounded-t-3xl p-0 backdrop:bg-ink/50 lg:hidden">
+          <div class="p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div><h2 class="text-lg">All questions</h2><p class="mt-0.5 text-sm text-muted" data-progress></p></div>
+              <button type="button" data-sheet-close aria-label="Close" class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-mist"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={icon.close} /></svg></button>
+            </div>
+            <div class="mt-5"><nav data-palette aria-label="Questions" class="grid grid-cols-5 sm:grid-cols-8 gap-2"></nav></div>
+            <div class="mt-5 border-t border-line pt-4">
+              <ul class="space-y-2 text-sm">
+                {legend.map(([k, t, c]) => (
+                  <li class="flex items-center justify-between gap-3"><span class="flex items-center gap-2.5"><span class={`size-3.5 rounded-full ${c}`}></span>{t}</span><span class="tabular-nums text-muted" data-n={k}>0</span></li>
+                ))}
+              </ul>
+            </div>
+            <button type="button" data-submit class="mt-5 w-full cursor-pointer rounded-full bg-royal py-3 text-sm font-semibold text-white">Submit exam</button>
+          </div>
+        </dialog>
+      </section>
+
+      <!-- Submitted -->
+      <section data-view="done" hidden class="w-full bg-white p-6 text-center max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-14 max-sm:z-10 max-sm:flex max-sm:flex-col max-sm:justify-center max-sm:overflow-y-auto sm:m-auto sm:max-w-md sm:rounded-3xl sm:p-8 sm:shadow-sm">
+        <span class="mx-auto flex size-16 items-center justify-center rounded-full bg-[#dff5e8] text-[#14804a]"><svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icon.check} /></svg></span>
+        <h1 class="mt-4 text-3xl tracking-tight">Submitted</h1>
+        <p class="mt-2 text-muted" data-done></p>
+        <dl data-receipt hidden class="mx-auto mt-5 max-w-xs divide-y divide-line rounded-2xl border border-line text-left text-sm">
+          <div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-muted">Name</dt><dd class="text-right font-semibold" data-r="name"></dd></div>
+          <div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-muted" data-r-idlabel>Matric</dt><dd class="font-semibold" data-r="id"></dd></div>
+          <div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-muted">Submitted</dt><dd class="text-right font-semibold" data-r="time"></dd></div>
+          <div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-muted">Answered</dt><dd class="font-semibold" data-r="count"></dd></div>
+          <div class="flex justify-between gap-4 px-4 py-2.5"><dt class="text-muted">Receipt code</dt><dd class="font-mono font-semibold tracking-wider" data-r="code"></dd></div>
+        </dl>
+        <p data-receipt-note hidden class="mt-2 text-xs text-muted">Take a screenshot of this receipt and keep it.</p>
+        <p class="mt-4 text-sm text-muted">You can close this page. Wait for your invigilator before you leave.</p>
+      </section>
+      <div data-watermark hidden aria-hidden="true" class="pointer-events-none fixed inset-0 z-[15]"></div>
+
+      <div data-paused hidden role="alert" class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-white p-8 text-center">
+        <span class="flex size-16 items-center justify-center rounded-full bg-sun"><svg viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14" /></svg></span>
+        <h2 class="mt-5 text-3xl tracking-tight">Exam paused</h2>
+        <p class="mt-2 max-w-sm text-muted" data-paused-text></p>
+        <p class="mt-4 text-sm text-muted">Stay on this page. The exam continues when your lecturer resumes.</p>
+      </div>
+
+      <dialog data-calc class="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-3xl p-0 backdrop:bg-ink/50">
+        <div class="p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1 rounded-full bg-mist p-1 text-sm font-semibold">
+              <button type="button" data-calc-tab="calc" aria-selected="true" class="cursor-pointer rounded-full px-4 py-1.5 aria-selected:bg-white aria-selected:shadow-sm">Calculator</button>
+              <button type="button" data-calc-tab="pad" aria-selected="false" class="cursor-pointer rounded-full px-4 py-1.5 aria-selected:bg-white aria-selected:shadow-sm">Rough work</button>
+            </div>
+            <button type="button" data-calc-close aria-label="Close" class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-mist"><svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d={icon.close} /></svg></button>
+          </div>
+          <div data-calc-pane="calc" class="mt-4">
+            <p data-calc-screen class="overflow-x-auto rounded-2xl bg-mist px-4 py-4 text-right text-3xl font-semibold tabular-nums" role="status">0</p>
+            <div data-calc-keys class="mt-3 grid grid-cols-4 gap-2">
+              <button type="button" data-k="√" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist text-base">√</button>
+              <button type="button" data-k="x²" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist text-base">x²</button>
+              <button type="button" data-k="1/x" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist text-base">1/x</button>
+              <button type="button" data-k="π" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist text-base">π</button>
+              <button type="button" data-k="C" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist">C</button>
+              <button type="button" data-k="⌫" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist">⌫</button>
+              <button type="button" data-k="%" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist">%</button>
+              <button type="button" data-k="÷" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-royal text-white">÷</button>
+              <button type="button" data-k="7" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">7</button>
+              <button type="button" data-k="8" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">8</button>
+              <button type="button" data-k="9" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">9</button>
+              <button type="button" data-k="×" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-royal text-white">×</button>
+              <button type="button" data-k="4" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">4</button>
+              <button type="button" data-k="5" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">5</button>
+              <button type="button" data-k="6" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">6</button>
+              <button type="button" data-k="−" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-royal text-white">−</button>
+              <button type="button" data-k="1" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">1</button>
+              <button type="button" data-k="2" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">2</button>
+              <button type="button" data-k="3" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">3</button>
+              <button type="button" data-k="+" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-royal text-white">+</button>
+              <button type="button" data-k="±" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-mist">±</button>
+              <button type="button" data-k="0" class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">0</button>
+              <button type="button" data-k="." class="h-12 cursor-pointer rounded-xl text-lg font-semibold border border-line">.</button>
+              <button type="button" data-k="=" class="h-12 cursor-pointer rounded-xl text-lg font-semibold bg-royal text-white">=</button>
+            </div>
+          </div>
+          <div data-calc-pane="pad" hidden class="mt-4">
+            <textarea data-pad rows="10" placeholder="Rough work. Only you can see this. It stays on this device." class="field w-full !py-3 text-base"></textarea>
+          </div>
+        </div>
+      </dialog>
+    </main>
+  </div>
+
+  <script>
+    import '../scripts/take';
+  </script>
+</Base>

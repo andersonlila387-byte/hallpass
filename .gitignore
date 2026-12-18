@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+.claude/settings.local.json
+server/data/
+!.env.example

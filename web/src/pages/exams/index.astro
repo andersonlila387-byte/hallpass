@@ -1,0 +1,187 @@
+---
+import Dash from '../../layouts/Dash.astro';
+import Icon from '../../components/dash/Icon.astro';
+import { time12, type Status } from '../../data/exams';
+
+const statuses: Status[] = ['Live', 'Scheduled', 'Draft', 'Completed'];
+const tones: Record<Status, string> = { Live: 'bg-royal text-white', Scheduled: 'bg-sky/40', Draft: 'bg-sun', Completed: 'bg-mist' };
+const actions: Record<Status, string> = { Live: 'Monitor', Scheduled: 'Start exam', Draft: 'Continue editing', Completed: 'View results' };
+const when = (d: string, t: string) =>
+  d ? `${new Date(`${d}T00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${time12(t)}` : 'Date not set';
+// One blank card, copied in the browser for each exam saved on this device.
+const cards = [null];
+---
+
+<Dash title="Exams" description="All your exams in one place.">
+  <header class="card flex flex-wrap items-center justify-between gap-3 p-4 lg:px-5">
+    <div>
+      <h1 class="text-2xl tracking-tight">Exams</h1>
+      <p class="text-xs text-muted">Create, schedule and follow every exam</p>
+    </div>
+    <a href="/exams/new" class="btn btn-dark flex items-center gap-2 text-sm"><Icon name="plus" class="size-4" />Create exam</a>
+  </header>
+
+  <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {statuses.map((s) => (
+      <div class="card flex items-center justify-between gap-2 p-4">
+        <dt class="text-sm text-muted">{s === 'Draft' ? 'Drafts' : s}</dt>
+        <dd class="text-3xl tabular-nums" data-count={s}>0</dd>
+      </div>
+    ))}
+  </dl>
+
+  <section class="card p-3 lg:p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div role="group" aria-label="Filter by status" class="flex flex-wrap gap-2 text-xs">
+        {['All', ...statuses].map((s) => (
+          <button type="button" data-filter={s} aria-pressed={s === 'All' ? 'true' : 'false'} class="cursor-pointer rounded-lg border border-line px-3 py-1.5 aria-pressed:border-royal aria-pressed:bg-royal aria-pressed:text-white">
+            {s === 'Draft' ? 'Drafts' : s}
+          </button>
+        ))}
+      </div>
+      <label class="relative block w-full sm:w-64">
+        <span class="sr-only">Search exams</span>
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"><Icon name="search" class="size-4" /></span>
+        <input data-search type="search" placeholder="Search course or title" class="field !pl-9" />
+      </label>
+    </div>
+  </section>
+
+  <ul data-list class="grid gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
+    {cards.map((e) => {
+      const card = (
+        <li class="card flex flex-col p-4" data-card data-status={e?.status ?? ''} data-text={e ? `${e.code} ${e.title}`.toLowerCase() : ''}>
+          <div class="flex items-center justify-between gap-2">
+            <span class="rounded-lg bg-mist px-3 py-1 text-sm font-semibold" data-f="code">{e?.code}</span>
+            <span class:list={['rounded-full px-3 py-1 text-xs', e && tones[e.status]]} data-f="status">{e?.status}</span>
+          </div>
+          <h2 class="mt-3 text-lg" data-f="title">{e?.title}</h2>
+          <p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><Icon name="clock" class="size-4" /><span data-f="when">{e && when(e.date, e.time)}</span></p>
+          <p class="mt-1 flex items-center gap-1.5 text-sm text-muted"><Icon name="pin" class="size-4" /><span data-f="place">{e && (e.venue || 'From anywhere')}</span></p>
+          <dl class="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-mist p-3 text-center">
+            {([['Minutes', 'minutes'], ['Questions', 'questions'], ['Students', 'students']] as const).map(([label, key]) => (
+              <div>
+                <dt class="text-[0.7rem] text-muted">{label}</dt>
+                <dd class="tabular-nums" data-f={key}>{e?.[key]}</dd>
+              </div>
+            ))}
+          </dl>
+          <div class="mt-3 flex items-center gap-2 pt-1 text-sm" data-f="actions">
+            <a href="/exams/new" class="flex-1 rounded-lg bg-royal px-3 py-2 text-center text-white" data-f="action">Edit</a>
+            <button type="button" hidden data-delete class="cursor-pointer rounded-lg border border-line px-3 py-2 text-[#d63d4d]">Delete</button>
+          </div>
+        </li>
+      );
+      return e ? card : <template data-blank>{card}</template>;
+    })}
+  </ul>
+  <p data-empty hidden class="card p-8 text-center text-muted">No exams match. Try another filter or search.</p>
+
+  <script>
+    import '../../scripts/dash-live';
+    import { STORE_KEY, time12 } from '../../data/exams';
+    import { api, ApiError } from '../../scripts/api';
+    import { uncacheExam } from '../../scripts/exams-api';
+
+    const list = document.querySelector<HTMLUListElement>('[data-list]')!;
+    const blank = list.querySelector<HTMLTemplateElement>('[data-blank]')!;
+    const search = document.querySelector<HTMLInputElement>('[data-search]')!;
+    const filters = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+    let filter = 'All';
+
+    const load = (): any[] => {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY) ?? '[]'); } catch { return []; }
+    };
+
+    function refresh() {
+      const q = search.value.trim().toLowerCase();
+      const cards = [...list.querySelectorAll<HTMLElement>(':scope > [data-card]')];
+      let shown = 0;
+      for (const c of cards) {
+        c.hidden = !((filter === 'All' || c.dataset.status === filter) && c.dataset.text!.includes(q));
+        if (!c.hidden) shown++;
+      }
+      document.querySelector<HTMLElement>('[data-empty]')!.hidden = shown > 0;
+      for (const n of document.querySelectorAll<HTMLElement>('[data-count]')) {
+        n.textContent = String(cards.filter((c) => c.dataset.status === n.dataset.count).length);
+      }
+    }
+
+    // Saved exams go first. textContent only, so typed text is never read as HTML.
+    // Whether an exam is running or finished comes from the server's sessions.
+    const running: Record<string, string> = {};
+    try { for (const x of (await api<{ items: any[] }>('GET', '/v1/live')).items) running[x.id] = x.state; } catch { /* statuses fall back to Scheduled and Draft */ }
+    const statusOf = (e: any) => { const r = running[e.id]; return r === 'open' || r === 'paused' || r === 'countdown' ? 'Live' : r === 'ended' ? 'Completed' : e.status; };
+
+    for (const exam of load().reverse()) {
+      const status = statusOf(exam);
+      const card = (blank.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement;
+      const set = (f: string, v: unknown) => (card.querySelector(`[data-f="${f}"]`)!.textContent = String(v));
+      const d = exam.date ? new Date(`${exam.date}T00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+      set('code', exam.code || 'No code');
+      set('title', exam.title || 'Untitled exam');
+      set('status', status);
+      set('when', d ? `${d}${exam.time ? `, ${time12(exam.time)}` : ''}` : 'Date not set');
+      set('place', exam.mode === 'remote' ? 'From anywhere' : exam.venue || 'Venue chosen on the day');
+      set('minutes', exam.minutes || 0);
+      set('questions', exam.items?.length ?? 0);
+      set('students', exam.students || 0);
+      card.dataset.status = status;
+      card.dataset.text = `${exam.code} ${exam.title}`.toLowerCase();
+      card.querySelector('[data-f="status"]')!.classList.add(...(status === 'Draft' ? ['bg-sun'] : status === 'Live' ? ['bg-royal', 'text-white'] : status === 'Completed' ? ['bg-mist'] : ['bg-sky/40']));
+      if (exam.takenDown) { card.querySelector('[data-f="place"]')!.textContent = `Taken down by the platform admin: ${exam.takenDown}`; }
+
+      const edit = document.createElement('a');
+      edit.href = `/exams/new?id=${encodeURIComponent(exam.id)}`;
+      edit.className = 'flex-1 rounded-lg bg-royal px-3 py-2 text-center text-white';
+      edit.textContent = status === 'Draft' ? 'Continue editing' : 'Edit';
+      card.querySelector('[data-f="action"]')!.replaceWith(edit);
+      if (status === 'Live' || status === 'Completed') {
+        const go = document.createElement('a');
+        go.href = status === 'Live' ? `/monitor/view?id=${encodeURIComponent(exam.id)}` : `/results?id=${encodeURIComponent(exam.id)}`;
+        go.className = edit.className;
+        go.textContent = status === 'Live' ? 'Monitor' : 'View results';
+        edit.replaceWith(go);
+      }
+      if (status === 'Scheduled') {
+        const start = document.createElement('a');
+        start.href = `/exams/start?id=${encodeURIComponent(exam.id)}`;
+        start.className = edit.className;
+        start.textContent = 'Start exam';
+        edit.className = 'rounded-lg border border-line px-3 py-2';
+        edit.before(start);
+        const share = document.createElement('button');
+        share.type = 'button';
+        share.className = 'rounded-lg border border-line px-3 py-2';
+        share.textContent = 'Share';
+        share.addEventListener('click', () => import('../../scripts/share').then((m) => m.openShare(exam.id)));
+        edit.before(share);
+      }
+
+      const del = card.querySelector<HTMLButtonElement>('[data-delete]')!;
+      del.hidden = false;
+      del.addEventListener('click', async () => {
+        if (!confirm(`Delete "${exam.title || 'Untitled exam'}"? This cannot be undone.`)) return;
+        try {
+          await api('DELETE', `/v1/exams/${exam.id}`);
+        } catch (e) {
+          if (!(e instanceof ApiError && e.status === 404)) return alert(e instanceof ApiError ? e.message : 'Could not delete the exam.');
+        }
+        uncacheExam(exam.id);
+        card.remove();
+        refresh();
+      });
+      list.prepend(card);
+    }
+
+    for (const b of filters) {
+      b.addEventListener('click', () => {
+        filter = b.dataset.filter!;
+        filters.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+        refresh();
+      });
+    }
+    search.addEventListener('input', refresh);
+    refresh();
+  </script>
+</Dash>

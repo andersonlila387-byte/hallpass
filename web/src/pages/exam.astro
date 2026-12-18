@@ -1,0 +1,139 @@
+---
+// The examination site, a short wizard: welcome, set up your device, set up exam controls, sign in.
+import Base from '../layouts/Base.astro';
+import Portrait from '../components/Portrait.astro';
+
+const steps = ['Device', 'Controls', 'Sign in'];
+const points = ['No app to install', 'Answers are saved as you write', 'Your lecturer starts everyone together'];
+const field = 'field mt-1.5 !py-3 font-normal';
+const label = 'block text-sm font-semibold';
+---
+
+<Base title="Take your exam — HallPass" description="Set up your device and sign in to your exam.">
+  <meta name="robots" content="noindex" />
+  <main class="grid min-h-screen sm:grid-cols-2">
+    <div class="flex flex-col px-6 py-6 md:px-12">
+      <div class="flex items-center justify-between gap-4">
+        <a href="/" class="shrink-0"><img src="/logo.webp" alt="HallPass" width="541" height="192" class="h-11 w-auto" /></a>
+        <a href="/support" class="text-sm text-muted hover:text-royal">Need help?</a>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <!-- Step indicator, shown after the welcome page -->
+        <ol data-stepper hidden class="mb-8 flex items-center" aria-label="Progress">
+          {steps.map((s, i) => (
+            <li data-s={i + 1} class:list={['flex items-center text-sm', i < steps.length - 1 && 'flex-1']}>
+              <span data-dot class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-line bg-white font-semibold text-muted">{i + 1}</span>
+              <span data-name class="ml-2 text-muted">{s}</span>
+              {i < steps.length - 1 && <span data-line class="mx-3 h-0.5 flex-1 rounded bg-line"></span>}
+            </li>
+          ))}
+        </ol>
+
+        <!-- Welcome -->
+        <section data-step="0">
+          <p class="text-sm font-semibold text-royal">Online exam</p>
+          <h1 class="mt-1 text-4xl tracking-tight" data-welcome>Welcome to HallPass</h1>
+          <p class="mt-2 text-muted" data-welcome-note>Enter the exam code your lecturer gave you. It is on the link they sent, or on the board.</p>
+
+          <div data-inapp hidden class="mt-5 rounded-xl border border-sun bg-sun/30 p-4 text-sm">
+            <p class="font-semibold">Open this page in Chrome or Safari</p>
+            <p class="mt-1">You opened this inside another app. Location and full screen may not work here, and your exam could fail. Tap the menu (⋮ or …) and choose "Open in browser", or copy the link and paste it in Chrome or Safari.</p>
+            <button type="button" data-inapp-copy class="mt-3 cursor-pointer rounded-full bg-ink px-4 py-2 text-white">Copy link</button>
+          </div>
+          <div data-code-box class="mt-6">
+            <label class={label}>Exam code
+              <input data-code autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC123" class="field mt-1.5 !py-3 text-center text-2xl font-semibold uppercase tracking-[0.3em]" />
+            </label>
+            <p data-code-error role="alert" class="mt-2 text-sm text-[#d63d4d] empty:hidden"></p>
+          </div>
+
+          <div data-exam-box hidden class="mt-6">
+            <dl data-facts class="divide-y divide-line rounded-xl border border-line text-sm"></dl>
+            <p data-status class="mt-3 rounded-xl p-3 text-sm" role="status"></p>
+          </div>
+
+          <button data-start type="button" class="btn btn-dark mt-6 w-full cursor-pointer !py-3.5 disabled:cursor-not-allowed disabled:opacity-40">Continue</button>
+        </section>
+
+        <!-- 1 Device -->
+        <section data-step="1" hidden>
+          <h1 class="text-3xl tracking-tight">Set up your device</h1>
+          <p class="mt-2 text-muted">We check that your device is ready. This takes a few seconds.</p>
+          <ul data-device class="mt-6 space-y-3"></ul>
+          <div class="mt-8 flex gap-3">
+            <button type="button" data-back class="btn btn-line cursor-pointer !py-3">Back</button>
+            <button type="button" data-next disabled class="btn btn-dark flex-1 cursor-pointer !py-3 disabled:cursor-not-allowed disabled:opacity-40">Continue</button>
+          </div>
+        </section>
+
+        <!-- 2 Controls -->
+        <section data-step="2" hidden>
+          <h1 class="text-3xl tracking-tight">Set up exam controls</h1>
+          <p class="mt-2 text-muted">Allow what the exam needs, and read the rules.</p>
+          <ul data-controls class="mt-6 space-y-3"></ul>
+          <h2 class="mt-6 text-sm font-semibold">Exam rules</h2>
+          <ul data-rules class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-muted"></ul>
+          <label class="mt-4 flex cursor-pointer items-start gap-3 text-sm"><input data-ack type="checkbox" class="mt-0.5 size-4 shrink-0 accent-royal" /><span>I have read the rules and I agree to follow them.</span></label>
+          <div class="mt-8 flex gap-3">
+            <button type="button" data-back class="btn btn-line cursor-pointer !py-3">Back</button>
+            <button type="button" data-next disabled class="btn btn-dark flex-1 cursor-pointer !py-3 disabled:cursor-not-allowed disabled:opacity-40">Continue</button>
+          </div>
+        </section>
+
+        <!-- 3 Sign in -->
+        <form data-step="3" hidden novalidate>
+          <h1 class="text-3xl tracking-tight">Sign in to your exam</h1>
+          <p class="mt-2 text-muted">Enter your details exactly as they are on your ID card.</p>
+          <div class="mt-6 space-y-4">
+            <label class={label}>Full name<input name="student" autocomplete="off" class={field} /></label>
+            <fieldset>
+              <legend class="text-sm font-semibold">Which number do you have?</legend>
+              <div class="mt-1.5 grid grid-cols-2 gap-2 text-sm">
+                <label class="cursor-pointer rounded-xl border border-line px-3 py-2.5 text-center has-checked:border-royal has-checked:bg-royal/5 has-checked:font-semibold has-focus-visible:outline-2"><input type="radio" name="kind" value="matric" checked class="sr-only" />Matric number</label>
+                <label class="cursor-pointer rounded-xl border border-line px-3 py-2.5 text-center has-checked:border-royal has-checked:bg-royal/5 has-checked:font-semibold has-focus-visible:outline-2"><input type="radio" name="kind" value="reg" class="sr-only" />Registration number</label>
+              </div>
+            </fieldset>
+            <label class={label}><span data-id-label>Matric number</span><input name="idNo" autocomplete="off" class={`${field} uppercase`} /></label>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class={label}>Department<select name="department" class={field}></select></label>
+              <label class={label}>Level<select name="level" class={field}><option value="">Choose</option>{['100', '200', '300', '400', '500'].map((l) => <option value={l}>{l} level</option>)}</select></label>
+            </div>
+            <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" name="carryover" class="mt-0.5 size-4 shrink-0 accent-royal" /><span>This is a carryover course for me <span class="text-muted">(I am at a higher level than the course)</span></span></label>
+            <label data-access class={label}>Access code<input name="code" autocomplete="off" class={`${field} uppercase tracking-widest`} placeholder="From your lecturer" /></label>
+          </div>
+          <p data-join-error role="alert" class="mt-4 text-sm text-[#d63d4d] empty:hidden"></p>
+          <div class="mt-6 flex gap-3">
+            <button type="button" data-back class="btn btn-line cursor-pointer !py-3">Back</button>
+            <button class="btn btn-dark flex-1 cursor-pointer !py-3">Enter waiting room</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <aside class="hidden p-3 sm:sticky sm:top-0 sm:block sm:h-screen">
+      <div class="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-sky px-6 py-10 text-center">
+        <svg class="absolute inset-0 size-full" viewBox="0 0 600 800" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".8" aria-hidden="true">
+          <path d="M80-20C70 100 240 180 380 130S470 20 420-30" />
+          <path d="M-20 660C130 560 330 540 430 620s90 140 90 200" />
+          <ellipse cx="560" cy="360" rx="150" ry="120" />
+        </svg>
+        <div class="relative flex flex-col items-center">
+          <div class="w-48 md:w-60"><Portrait who="student" /></div>
+          <h2 class="mt-6 max-w-sm text-balance text-3xl leading-tight tracking-tight lg:text-4xl">Ready when the exam starts</h2>
+          <ul class="mt-6 space-y-2.5 text-left">
+            {points.map((p) => (
+              <li class="flex items-center gap-3 rounded-xl bg-white/70 px-4 py-2.5 text-sm">
+                <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-royal text-xs text-white" aria-hidden="true">✓</span>{p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    import '../scripts/exam-entry';
+  </script>
+</Base>

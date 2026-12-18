@@ -1,0 +1,20 @@
+---
+import AuthCard from '../components/AuthCard.astro';
+---
+
+<AuthCard
+  title="Log in"
+  intro="Welcome back, lecturer. Students join with an exam code and do not need an account."
+  mode="login"
+  fields={[
+    { name: 'email', label: 'Email', type: 'email', placeholder: 'you@school.edu.ng', icon: 'mail', autocomplete: 'username' },
+    { name: 'password', label: 'Password', type: 'password', placeholder: 'Your password', icon: 'lock', autocomplete: 'current-password' },
+  ]}
+  action="Log in"
+  other={{ text: 'New to HallPass?', href: '/signup', label: 'Create an account' }}
+  panel={{
+    who: 'lecturer',
+    heading: 'Welcome back',
+    points: ['Pick up where you stopped', 'Live view of the whole hall', 'Results exported to Excel or CSV'],
+  }}
+/>

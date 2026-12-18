@@ -1,0 +1,59 @@
+---
+import Admin from '../../layouts/Admin.astro';
+
+const tiles = [['Lecturers', 'lecturers'], ['Active lecturers', 'active'], ['Exams live now', 'live'], ['Students sitting now', 'sitting']] as const;
+---
+
+<Admin title="Overview" description="How HallPass is doing: lecturers, exams, reports.">
+  <header class="card p-4 lg:px-5">
+    <h1 class="text-2xl tracking-tight">Overview</h1>
+    <p class="text-sm text-muted">Everything on the platform at a glance</p>
+  </header>
+
+  <div data-admin="overview" class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {tiles.map(([name, key]) => (
+      <div class="card p-4"><p class="text-sm text-muted">{name}</p><p class="mt-1 text-3xl" data-stat={key}>0</p></div>
+    ))}
+  </div>
+
+  <div class="grid gap-3 lg:grid-cols-3 lg:gap-4">
+    <section class="card p-4 lg:col-span-2 lg:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg">New lecturers</h2>
+          <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="text-4xl tracking-tight" data-chart-last>0</span><span class="text-sm text-muted">this week</span><span data-chart-delta></span></p>
+          <p data-chart-sum class="mt-1 text-xs text-muted"></p>
+        </div>
+        <div class="flex gap-1 rounded-xl bg-mist p-1 text-sm" role="group" aria-label="Time range">
+          <button type="button" data-span-btn="4" aria-pressed="false" class="cursor-pointer rounded-lg px-3 py-1.5 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:shadow-sm">4 weeks</button>
+          <button type="button" data-span-btn="8" aria-pressed="true" class="cursor-pointer rounded-lg px-3 py-1.5 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:shadow-sm">8 weeks</button>
+        </div>
+      </div>
+      <div class="relative mt-4"><div data-chart data-span="8" class="w-full"></div><div data-chart-tip hidden role="status" class="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white"></div></div>
+    </section>
+    <section class="card p-4 lg:p-6">
+      <div class="flex items-center justify-between"><h2 class="text-lg">Needs you</h2><a href="/admin/reports" class="text-sm text-royal">Reports (<span data-stat="reports">0</span>)</a></div>
+      <ul data-attention class="mt-2"></ul>
+    </section>
+  </div>
+
+  <div class="grid gap-3 lg:grid-cols-3 lg:gap-4">
+    <section class="card p-4 lg:col-span-2 lg:p-6">
+      <div class="flex items-center justify-between"><h2 class="text-lg">Newest lecturers</h2><a href="/admin/lecturers" class="text-sm text-royal">See all</a></div>
+      <div class="mt-2 overflow-x-auto">
+        <table class="w-full text-left">
+          <thead><tr class="text-xs text-muted"><th class="pb-2 font-medium">Lecturer</th><th class="hidden pb-2 font-medium sm:table-cell">Institution</th><th class="pb-2 font-medium">Joined</th><th class="pb-2 font-medium">Status</th></tr></thead>
+          <tbody data-recent></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card p-4 lg:p-6">
+      <h2 class="text-lg">What you did lately</h2>
+      <ul data-log="server" class="mt-2"></ul>
+    </section>
+  </div>
+  <script>
+    import '../../scripts/admin';
+    import '../../scripts/admin-live';
+  </script>
+</Admin>

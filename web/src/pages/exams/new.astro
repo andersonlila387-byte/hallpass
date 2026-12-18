@@ -1,0 +1,267 @@
+---
+import Dash from '../../layouts/Dash.astro';
+import Icon from '../../components/dash/Icon.astro';
+import Toggle from '../../components/exam/Toggle.astro';
+import UploadList from '../../components/exam/UploadList.astro';
+import Questions from '../../components/exam/Questions.astro';
+import { departments, levels } from '../../data/departments';
+
+const steps = ['Details', 'Schedule', 'Students', 'Questions', 'Rules', 'Reminders'];
+const modes = [
+  { value: 'venue', label: 'At a venue', hint: 'You pin the venue on exam day, just before you press Start.' },
+  { value: 'remote', label: 'From anywhere', hint: 'Students write from home. No location is collected.' },
+];
+const label = 'text-sm font-semibold';
+const input = 'field mt-1.5 font-normal';
+---
+
+<Dash title="Create exam" description="Set up a new exam.">
+  <header class="card flex flex-wrap items-center justify-between gap-3 p-4 lg:px-5">
+    <div>
+      <a href="/exams" class="text-xs text-muted hover:text-royal">← All exams</a>
+      <h1 class="text-2xl tracking-tight" data-heading>Create exam</h1>
+    </div>
+    <button type="button" data-save="Draft" class="btn btn-line cursor-pointer text-sm">Save draft</button>
+  </header>
+
+  <ol class="card grid grid-cols-3 gap-1 p-2 md:grid-cols-6">
+    {steps.map((s, i) => (
+      <li>
+        <button type="button" data-go={i} aria-current={i === 0 ? 'step' : undefined} class="group flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.7rem] text-muted aria-[current=step]:bg-mist aria-[current=step]:text-ink xl:flex-row xl:justify-center xl:gap-2 xl:text-sm">
+          <span class="flex size-6 items-center justify-center rounded-full bg-mist text-xs group-aria-[current=step]:bg-royal group-aria-[current=step]:text-white">{i + 1}</span>{s}
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-4">
+    <form data-form novalidate class="min-w-0 space-y-3">
+      <section data-step="0" class="card grid gap-4 p-4 sm:grid-cols-2 lg:p-6">
+        <h2 class="text-xl sm:col-span-2">Exam details</h2>
+        <label class={label}>Course code<input name="code" class={input} placeholder="CSC 301" /></label>
+        <label class={label}>Exam title<input name="title" class={input} placeholder="Data Structures" /></label>
+        <label class={label}>Department<input name="department" class={input} placeholder="Computer Science" /></label>
+        <label class={label}>Supervisor or invigilator<input name="supervisor" class={input} placeholder="Dr. A. Adeyemi" /></label>
+        <label class={label}>Level<select name="level" class={input}>{[100, 200, 300, 400, 500].map((l) => <option value={l}>{l} level</option>)}</select></label>
+        <label class={label}>Academic session<input name="session" class={input} value="2026/2027" /></label>
+        <label class={label}>Semester<select name="semester" class={input}><option>First</option><option>Second</option></select></label>
+        <label class={label}>Assessment<select name="kind" class={input}><option>Test</option><option>Midterm</option><option>Exam</option></select></label>
+        <label class={label}>Pass mark (%)<input name="passMark" type="number" min="0" max="100" value="40" class={input} /></label>
+        <label class={`${label} sm:col-span-2`}>Instructions to students<textarea name="instructions" rows="4" class={input} placeholder="Answer all compulsory questions."></textarea></label>
+      </section>
+
+      <div data-step="1" hidden class="space-y-3">
+        <section class="card p-4 lg:p-6">
+          <h2 class="text-xl">Where will students write it?</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            {modes.map((m, i) => (
+              <label class="flex cursor-pointer gap-3 rounded-2xl border border-line p-4 has-checked:border-royal has-checked:bg-royal/5">
+                <input type="radio" name="mode" value={m.value} checked={i === 0} class="mt-1 size-4 shrink-0 accent-royal" />
+                <span><span class="block font-semibold">{m.label}</span><span class="block text-xs text-muted">{m.hint}</span></span>
+              </label>
+            ))}
+          </div>
+        </section>
+        <section class="card grid gap-4 p-4 sm:grid-cols-2 lg:p-6">
+          <h2 class="text-xl sm:col-span-2">Date and time</h2>
+          <label class={label}>Date<input name="date" type="date" class={input} /></label>
+          <label class={label}>Start time<input name="time" type="time" class={input} /></label>
+          <label class={label}>Duration (minutes)<input name="minutes" type="number" min="1" max="480" value="60" class={input} /></label>
+          <label class={label}>Late entry allowed (minutes)<input name="late" type="number" min="0" max="60" value="10" class={input} /></label>
+        </section>
+        <section data-only="venue" class="card p-4 lg:p-6">
+          <h2 class="text-xl">Venue checks</h2>
+          <label class={`${label} mt-3 block`}>Planned venue (optional)<input name="venue" class={input} placeholder="You can choose or change it on exam day" /></label>
+          <div class="mt-2">
+            <Toggle name="verifyLocation" label="Check each student is near you" hint="Outside the area is flagged for review, not blocked." on />
+            <Toggle name="hallPin" label="Ask for the hall PIN" hint="A 4-digit code you show in the hall." on />
+          </div>
+          <label class={`${label} mt-2 block`}>Allowed distance from your pin (metres)<input name="radius" type="number" min="20" max="2000" value="150" class={input} /></label>
+        </section>
+      </div>
+
+      <div data-step="2" hidden class="space-y-3">
+        <section class="card p-4 lg:p-6">
+          <h2 class="text-xl">Who is this exam for?</h2>
+          <p class="mt-1 text-sm text-muted">Students choose their own department and level when they join. Tick the departments that should take this exam.</p>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm font-semibold">Departments</p>
+            <div class="flex gap-3 text-sm text-royal"><button type="button" data-all-depts class="cursor-pointer underline">Select all</button><button type="button" data-no-depts class="cursor-pointer underline">Clear</button></div>
+          </div>
+          <div data-depts class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+            {departments.map((d) => (
+              <label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-mist"><input type="checkbox" data-dept value={d} class="size-4 accent-royal" />{d}</label>
+            ))}
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <input data-dept-new aria-label="Another department" placeholder="Another department" class="field !w-auto min-w-0 flex-1" />
+            <button type="button" data-dept-add class="cursor-pointer rounded-xl border border-royal px-4 text-sm text-royal">Add</button>
+          </div>
+          <p class="mt-4 rounded-xl bg-mist p-3 text-sm">Course level: <strong data-level-note>100 level</strong>. Students at a higher level can say it is a carryover for them. <span class="text-muted">Change the level in Details.</span></p>
+        </section>
+
+        <section class="card p-4 lg:p-6">
+          <h2 class="text-xl">Who can take it?</h2>
+          <div class="mt-4 grid gap-3">
+            <label class="flex cursor-pointer gap-3 rounded-2xl border border-line p-4 has-checked:border-royal has-checked:bg-royal/5">
+              <input type="radio" name="eligibility" value="list" class="mt-1 size-4 shrink-0 accent-royal" />
+              <span><span class="block font-semibold">Only students on my list</span><span class="block text-sm text-muted">Upload your Excel file. Anyone who is not on it cannot start the exam. A student who is missing, such as a carryover, can ask to join and you decide.</span></span>
+            </label>
+            <label class="flex cursor-pointer gap-3 rounded-2xl border border-line p-4 has-checked:border-royal has-checked:bg-royal/5">
+              <input type="radio" name="eligibility" value="open" checked class="mt-1 size-4 shrink-0 accent-royal" />
+              <span><span class="block font-semibold">Open to everyone eligible</span><span class="block text-sm text-muted">No list needed. Anyone with the link can join. Students from another department or level are marked for you to check.</span></span>
+            </label>
+          </div>
+          <p class="mt-3 text-xs text-muted">A list keeps out people who are not on it. It cannot tell if someone types another student’s details, so still check ID cards in the hall.</p>
+        </section>
+
+        <section data-only="list" class="card p-4 lg:p-6">
+          <h2 class="text-xl">Student list</h2>
+          <p class="mt-1 text-sm text-muted">An Excel (.xlsx) or CSV file with a column for the name and a matric number, a registration number or both. Department and level are optional. Students with only a registration number are fine.</p>
+          <div class="mt-4"><UploadList /></div>
+          <div data-list-summary hidden class="mt-4">
+            <p class="text-sm"><strong data-list-count>0</strong> students on the list <span data-list-notes class="text-muted"></span></p>
+            <div class="mt-2 overflow-x-auto"><table class="w-full min-w-[28rem] text-left text-sm"><thead class="text-xs text-muted"><tr><th class="py-1 pr-3">Matric</th><th class="pr-3">Reg. no.</th><th class="pr-3">Name</th><th class="pr-3">Department</th><th>Level</th></tr></thead><tbody data-list-rows></tbody></table></div>
+            <p data-list-more class="mt-1 text-xs text-muted"></p>
+            <button type="button" data-list-clear class="mt-2 cursor-pointer text-sm text-[#d63d4d]">Remove the list</button>
+          </div>
+          <details class="mt-4 rounded-2xl border border-line p-4">
+            <summary class="cursor-pointer text-sm font-semibold">Add one student by hand</summary>
+            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+              <label class="text-sm">Full name<input data-add-name class="field mt-1" /></label>
+              <label class="text-sm">Number<span class="mt-1 flex gap-2"><select data-add-kind aria-label="Kind of number" class="field !w-auto"><option value="matric">Matric</option><option value="reg">Reg. no.</option></select><input data-add-id class="field min-w-0 uppercase" /></span></label>
+              <label class="text-sm">Department<input data-add-dept class="field mt-1" /></label>
+              <label class="text-sm">Level<select data-add-level class="field mt-1"><option value="">Not set</option>{levels.map((l) => <option>{l}</option>)}</select></label>
+            </div>
+            <button type="button" data-add-student class="mt-3 cursor-pointer rounded-lg border border-royal px-4 py-2 text-sm text-royal">Add to the list</button>
+          </details>
+        </section>
+
+        <section class="card grid gap-4 p-4 sm:grid-cols-2 lg:p-6">
+          <h2 class="text-xl sm:col-span-2">Other settings</h2>
+          <label class={label}>Expected students<input name="students" type="number" min="0" class={input} placeholder="400" /></label>
+          <label class={label}>Access code (optional)
+            <span class="mt-1.5 flex gap-2"><input name="accessCode" class="field font-normal uppercase" placeholder="6 characters" /><button type="button" data-code class="cursor-pointer rounded-xl border border-royal px-3 text-sm font-normal text-royal">Generate</button></span>
+          </label>
+          <label class={label}>Extra time (%)<input name="extraPercent" type="number" min="0" max="100" value="25" class={input} /></label>
+          <label class={label}>Students who get extra time<input name="extraList" class={input} placeholder="Matric or registration numbers, separated by commas" /></label>
+        </section>
+      </div>
+
+      <template data-dept-template><label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-mist"><input type="checkbox" data-dept class="size-4 accent-royal" /><span></span></label></template>
+
+      <div data-step="3" hidden class="space-y-3">
+        <section class="card space-y-3 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl">Questions</h2>
+            <div class="flex flex-wrap gap-2 text-sm">
+              <button type="button" data-add="objective" class="flex cursor-pointer items-center gap-1.5 rounded-lg bg-royal px-3 py-2 text-white"><Icon name="plus" class="size-4" />Objective</button>
+              <button type="button" data-add="truefalse" class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-royal px-3 py-2 text-royal"><Icon name="plus" class="size-4" />True/false</button>
+              <button type="button" data-add="theory" class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-royal px-3 py-2 text-royal"><Icon name="plus" class="size-4" />Theory</button>
+              <button type="button" data-open-bank class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line px-3 py-2"><Icon name="book" class="size-4" />From question bank</button>
+            </div>
+          </div>
+          <label data-only="electives" class="flex flex-wrap items-center gap-2 text-sm">Electives each student must answer
+            <input name="electiveCount" type="number" min="1" value="1" class="field !w-24" />
+          </label>
+        </section>
+        <p data-no-questions class="card p-8 text-center text-muted">No questions yet. Add one to begin.</p>
+        <ol data-questions class="space-y-3"></ol>
+      </div>
+
+      <section data-step="4" hidden class="card p-4 lg:p-6">
+        <h2 class="text-xl">Exam rules</h2>
+        <label class={`${label} mt-4 block`}>When a student leaves the exam screen
+          <select name="strikes" class={input}>
+            <option value="0">Record it for review only</option>
+            <option value="3">Warn, then submit on the 3rd time</option>
+            <option value="5">Warn, then submit on the 5th time</option>
+          </select>
+        </label>
+        <div class="mt-2">
+          <Toggle name="shuffleQuestions" label="Shuffle questions" hint="Each student gets a different order." on />
+          <Toggle name="aiMarking" label="Let AI suggest marks for theory answers" hint="Off by default. Only theory answers are sent, objective questions are marked automatically. You approve every mark. Needs your AI key in Settings." />
+          <Toggle name="shuffleOptions" label="Shuffle options" hint="Options change place for each student." on />
+          <Toggle name="fullScreen" label="Ask for full screen" hint="Works on most laptops and Android phones, not on iPhone." />
+          <Toggle name="showScore" label="Show score after submission" hint="Objective and true/false questions only." />
+          <Toggle name="aiMarking" label="AI-suggested theory scores" hint="Needs the server. Nothing is released until you approve it." on />
+        </div>
+      </section>
+
+      <div data-step="5" hidden class="space-y-3">
+        <section class="card grid gap-x-8 p-4 sm:grid-cols-2 lg:p-6">
+          <div>
+            <h2 class="text-lg">Remind me</h2>
+            <div class="mt-2">
+              <Toggle name="dayBefore" label="1 day before" on />
+              <Toggle name="hourBefore" label="1 hour before" on />
+              <Toggle name="quarterBefore" label="15 minutes before, to pin the venue" on />
+            </div>
+          </div>
+          <div>
+            <h2 class="text-lg">How to reach me</h2>
+            <div class="mt-2">
+              <Toggle name="byEmail" label="Email" on />
+              <Toggle name="bySms" label="SMS" />
+              <Toggle name="byPush" label="Phone notification" on />
+            </div>
+          </div>
+        </section>
+        <p class="rounded-2xl bg-sun/40 p-4 text-sm">Reminders are not sent from this preview. That needs the server.</p>
+      </div>
+
+      <div data-errors hidden role="alert" class="rounded-2xl bg-sun/50 p-4 text-sm">
+        <p class="font-semibold">Fix these before publishing:</p>
+        <ul class="mt-1 list-disc pl-5"></ul>
+      </div>
+
+      <div class="card flex items-center justify-between gap-3 p-3">
+        <button type="button" data-back class="btn btn-line cursor-pointer text-sm disabled:opacity-40">Back</button>
+        <button type="button" data-next class="btn btn-dark cursor-pointer text-sm">Next</button>
+        <button type="button" data-save="Scheduled" hidden class="btn btn-dark cursor-pointer text-sm">Publish exam</button>
+      </div>
+    </form>
+
+    <aside class="card p-4 lg:sticky lg:top-4">
+      <h2 class="text-lg">Summary</h2>
+      <dl class="mt-3 text-sm">
+        {([['Course', 'course'], ['Mode', 'mode'], ['Date', 'when'], ['Duration', 'length'], ['Students', 'students'], ['Questions', 'count'], ['Total marks', 'marks'], ['My reminders', 'reminders']] as const).map(([name, key]) => (
+          <div class="flex justify-between gap-3 border-b border-line py-2 last:border-0">
+            <dt class="text-muted">{name}</dt><dd class="min-w-0 break-words text-right" data-sum={key}>—</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="mt-3 rounded-xl bg-mist p-3 text-xs text-muted">Preview: exams are saved in this browser only, so don’t enter real student details yet.</p>
+    </aside>
+  </div>
+
+  <Questions />
+
+  <dialog data-bank class="m-auto max-h-[92dvh] w-[min(42rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0 text-ink backdrop:bg-ink/40">
+    <div class="space-y-3 p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div><h2 class="text-xl">Add from question bank</h2><p class="text-sm text-muted">Tick the questions to add to this exam.</p></div>
+        <button type="button" data-bank-close aria-label="Close" class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-mist"><Icon name="close" class="size-4" /></button>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-3">
+        <select data-bank-course aria-label="Course" class="field !py-2 text-sm"></select>
+        <select data-bank-type aria-label="Type" class="field !py-2 text-sm"><option value="">All types</option><option value="objective">Objective</option><option value="truefalse">True or false</option><option value="theory">Theory</option></select>
+        <input data-bank-search type="search" aria-label="Search questions" placeholder="Search" class="field !py-2 text-sm" />
+      </div>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" data-bank-all class="size-4 accent-royal" />Select all shown</label>
+      <ul data-bank-list class="max-h-[45dvh] overflow-y-auto rounded-xl border border-line"></ul>
+      <p data-bank-empty hidden class="p-4 text-center text-sm text-muted"></p>
+      <div class="flex items-center justify-between gap-2">
+        <span data-bank-count class="text-sm text-muted"></span>
+        <div class="flex gap-2">
+          <button type="button" data-bank-close class="btn btn-line cursor-pointer text-sm">Cancel</button>
+          <button type="button" data-bank-add class="btn btn-dark cursor-pointer text-sm">Add selected</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    import '../../scripts/exam-form';
+  </script>
+</Dash>

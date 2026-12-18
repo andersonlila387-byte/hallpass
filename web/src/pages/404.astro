@@ -1,0 +1,19 @@
+---
+// Unknown address. An exam address like /exam/ABC123 is sent on to the exam page when the host has no rewrite rule.
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found — HallPass" description="This page does not exist.">
+  <main class="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-6 text-center">
+    <h1 class="text-4xl tracking-tight">Page not found</h1>
+    <p class="mt-2 text-muted">The address may be wrong. If you are a student, check the exam link your lecturer sent.</p>
+    <div class="mt-6 flex gap-3">
+      <a href="/exam" class="btn btn-dark">Enter an exam code</a>
+      <a href="/" class="btn btn-line">Home</a>
+    </div>
+  </main>
+  <script>
+    const code = location.pathname.match(/^\/exam\/([A-Za-z0-9]+)\/?$/)?.[1];
+    if (code) location.replace(`/exam?code=${code}`);
+  </script>
+</Base>

@@ -1,0 +1,153 @@
+---
+import Dash from '../layouts/Dash.astro';
+import Icon from '../components/dash/Icon.astro';
+import { levels } from '../data/departments';
+
+const tiles = [['Results', 'submitted'], ['Average', 'average'], ['Pass rate', 'pass'], ['Highest', 'highest']] as const;
+const columns = [['name', 'Student'], ['number', 'Number'], ['course', 'Course'], ['department', 'Department'], ['level', 'Level'], ['score', 'Score'], ['result', 'Result']] as const;
+const field = 'field mt-1';
+---
+
+<Dash title="Results" description="Every result in one table.">
+  <header class="card flex flex-wrap items-center justify-between gap-3 p-4 lg:px-5">
+    <div>
+      <h1 class="text-2xl tracking-tight">Results</h1>
+      <p class="text-sm text-muted">Scores for every exam you have run</p>
+    </div>
+    <button type="button" data-download class="btn btn-dark cursor-pointer text-sm">Download results</button>
+  </header>
+
+  <section data-empty hidden class="card p-8 text-center">
+    <p class="text-lg">No results yet</p>
+    <p class="mt-1 text-muted">Results appear here once students have submitted an exam you started.</p>
+    <a href="/exams" class="btn btn-dark mt-4 inline-flex text-sm">Go to exams</a>
+  </section>
+
+  <div data-main hidden class="space-y-3 lg:space-y-4">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      {tiles.map(([name, key]) => (
+        <div class="card flex items-center justify-between p-4"><span class="text-sm text-muted">{name}</span><span class="text-2xl" data-stat={key}>—</span></div>
+      ))}
+    </div>
+
+    <section class="card p-3 sm:p-4">
+      <div data-courses role="tablist" aria-label="Course" class="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1"></div>
+      <!-- Views and search, like the WordPress products screen -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <ul data-views class="flex flex-wrap gap-x-1 text-sm"></ul>
+        <label class="flex items-center gap-2 rounded-xl border border-line bg-white px-3"><Icon name="search" class="size-4 text-muted" /><input data-search type="search" aria-label="Search results" placeholder="Search name or number" class="w-48 bg-transparent py-2 text-sm outline-none" /></label>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <select data-bulk aria-label="Bulk actions" class="field !w-auto"><option value="">Bulk actions</option><option value="download">Download selected</option><option value="delete">Delete</option></select>
+          <button type="button" data-apply class="cursor-pointer rounded-lg border border-line px-3 py-2">Apply</button>
+          <span data-selected class="text-muted"></span>
+        </div>
+        <div data-pager class="flex flex-wrap items-center gap-2 text-sm"></div>
+      </div>
+
+      <div class="mt-3 rounded-2xl border border-line bg-mist/40 p-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="flex items-center gap-2 text-sm font-semibold">Filters <span data-active hidden class="rounded-full bg-royal px-2 py-0.5 text-xs font-normal text-white"></span></p>
+          <button type="button" data-reset hidden class="cursor-pointer text-sm text-royal hover:underline">Reset filters</button>
+        </div>
+        <div class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <label class="text-xs text-muted">Course<select data-course class="field mt-1 !py-2 text-sm text-ink"></select></label>
+          <label class="text-xs text-muted">Faculty<select data-faculty class="field mt-1 !py-2 text-sm text-ink"></select></label>
+          <label class="text-xs text-muted">Department<select data-department class="field mt-1 !py-2 text-sm text-ink"></select></label>
+          <label class="text-xs text-muted">Level<select data-level class="field mt-1 !py-2 text-sm text-ink"><option value="">All levels</option>{levels.map((l) => <option value={l}>{l} level</option>)}</select></label>
+          <label class="text-xs text-muted">Student type<select data-group class="field mt-1 !py-2 text-sm text-ink"><option value="">Everyone</option><option value="carryover">Carryover only</option><option value="regular">Not carryover</option></select></label>
+        </div>
+      </div>
+
+      <div class="mt-3 md:overflow-x-auto">
+        <table class="w-full text-left text-sm max-md:block md:min-w-[58rem]">
+          <thead class="max-md:hidden">
+            <tr class="border-b border-line text-xs text-muted">
+              <th class="w-10 px-3 py-2"><input type="checkbox" data-all aria-label="Select all on this page" class="size-4 accent-royal" /></th>
+              {columns.map(([key, name]) => (
+                <th class="px-3 py-2 font-normal" aria-sort="none" data-th={key}><button type="button" data-sort={key} class="flex cursor-pointer items-center gap-1 hover:text-ink">{name}<span data-arrow class="text-[0.7rem]"></span></button></th>
+              ))}
+              <th class="px-3 py-2 text-right font-normal">Actions</th>
+            </tr>
+          </thead>
+          <tbody data-rows class="max-md:block"></tbody>
+        </table>
+        <p data-none hidden class="p-8 text-center text-muted">No results match these filters.</p>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between gap-3 text-sm"><span data-count class="text-muted"></span><div data-pager class="flex flex-wrap items-center gap-2"></div></div>
+    </section>
+
+    <details data-marking hidden class="card p-4 lg:p-6">
+      <summary class="cursor-pointer text-xl">Mark theory answers</summary>
+      <p class="mt-2 text-sm text-muted">Score each answer against the marking points. A student’s score shows once all their theory answers are marked.</p>
+      <label class="mt-4 block text-sm font-semibold">Question<select data-question class="field mt-1.5 font-normal"></select></label>
+      <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+        <label class="flex cursor-pointer items-center gap-2"><input data-blind type="checkbox" class="size-4 accent-royal" />Hide names while marking</label>
+        <button type="button" data-ai-all hidden class="cursor-pointer rounded-lg border border-line px-3 py-1.5 hover:bg-mist">Suggest marks for unmarked answers with AI</button>
+      </div>
+      <p data-ai-note role="status" class="mt-2 text-sm text-muted empty:hidden"></p>
+      <div class="mt-3 rounded-2xl bg-mist p-4 text-sm"><p class="font-semibold">Marking points</p><p data-points class="mt-1 whitespace-pre-wrap text-muted"></p></div>
+      <ul data-answers class="mt-3"></ul>
+    </details>
+
+    <details data-fix hidden class="card p-4 lg:p-6">
+      <summary class="cursor-pointer text-xl">Fix a question</summary>
+      <p class="mt-2 text-sm text-muted">If a question or its answer was wrong, correct everyone's score at once. Every fix is logged.</p>
+      <form data-fix-form class="mt-3 grid gap-3 sm:grid-cols-2" novalidate>
+        <label class="text-sm font-semibold">Question<select data-fix-q class="field mt-1.5 font-normal"></select></label>
+        <label class="text-sm font-semibold">What to do
+          <select data-fix-mode class="field mt-1.5 font-normal"><option value="bonus">Give everyone full marks for it</option><option value="also">Also accept another option</option></select>
+        </label>
+        <label data-fix-also-row hidden class="text-sm font-semibold">Also accept<select data-fix-also class="field mt-1.5 font-normal"></select></label>
+        <label class="text-sm font-semibold sm:col-span-2">Why (kept in the log)<input data-fix-note class="field mt-1.5 font-normal" placeholder="The answer key was wrong" /></label>
+        <div class="sm:col-span-2"><button class="btn btn-dark cursor-pointer !py-2.5 text-sm">Apply to all students</button><span data-fix-msg role="status" class="ml-3 text-sm text-muted"></span></div>
+      </form>
+      <ul data-fix-log class="mt-3 divide-y divide-line text-sm text-muted empty:hidden"></ul>
+    </details>
+
+    <details class="card p-4 lg:p-6">
+      <summary class="cursor-pointer text-xl">Check a receipt</summary>
+      <p class="mt-2 text-sm text-muted">A student says they submitted. Type the receipt code from their screenshot.</p>
+      <form data-receipt-form class="mt-3 flex flex-wrap gap-2" novalidate>
+        <input data-receipt-code class="field !w-48 font-mono uppercase" placeholder="ABCD-1234" maxlength="9" aria-label="Receipt code" />
+        <button class="btn btn-dark cursor-pointer !py-2.5 text-sm">Check</button>
+      </form>
+      <p data-receipt-result role="status" class="mt-2 text-sm empty:hidden"></p>
+    </details>
+  </div>
+
+  <dialog data-edit class="m-auto max-h-[90dvh] w-[min(36rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0 text-ink backdrop:bg-ink/40">
+    <form data-edit-form method="dialog" novalidate class="space-y-4 p-5">
+      <div class="flex items-start justify-between gap-3">
+        <div><h2 class="text-xl">Edit result</h2><p data-edit-course class="text-sm text-muted"></p></div>
+        <button type="button" data-edit-close aria-label="Close" class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-mist"><Icon name="close" class="size-4" /></button>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="text-sm sm:col-span-2">Full name<input name="name" class={field} /></label>
+        <label class="text-sm">Matric number<input name="matric" class={`${field} uppercase`} /></label>
+        <label class="text-sm">Registration number<input name="reg" class={`${field} uppercase`} /></label>
+        <label class="text-sm">Department<select name="department" class={field}></select></label>
+        <label class="text-sm">Level<select name="level" class={field}>{levels.map((l) => <option value={l}>{l}</option>)}</select></label>
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="carryover" class="size-4 accent-royal" />Carryover student</label>
+      </div>
+      <div>
+        <p class="text-sm font-semibold">Scores</p>
+        <div data-edit-marks class="mt-2 grid gap-3 sm:grid-cols-2"></div>
+        <label class="mt-3 block text-sm">Adjustment (marks to add, or minus to take off)<input name="adjust" type="number" step="0.5" class={field} /></label>
+        <p class="mt-1 text-xs text-muted">Objective questions are marked automatically. Use the adjustment to correct a mistake.</p>
+      </div>
+      <p data-edit-error role="alert" class="text-sm text-[#d63d4d]"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-edit-close class="btn btn-line cursor-pointer text-sm">Cancel</button>
+        <button type="submit" class="btn btn-dark cursor-pointer text-sm">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    import '../scripts/results';
+  </script>
+</Dash>

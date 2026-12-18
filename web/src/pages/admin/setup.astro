@@ -1,0 +1,45 @@
+---
+import AdminAuth from '../../layouts/AdminAuth.astro';
+const labels = ['Account', 'Rules'];
+---
+
+<AdminAuth title="Admin set-up" description="Set up the HallPass admin account." heading="Set up your platform in two minutes" points={["Create the owner account", "Choose the sign-up rules", "Start looking after HallPass"]}>
+  <ol class="flex items-center gap-2 text-xs" aria-label="Progress">
+    {labels.map((l, i) => (
+      <li data-dot class="group flex items-center gap-2 data-[state=next]:text-muted data-[state=now]:font-semibold" data-state={i === 0 ? 'now' : 'next'}>
+        <span class="flex size-6 items-center justify-center rounded-full bg-mist text-[0.7rem] group-data-[state=now]:bg-royal group-data-[state=now]:text-white group-data-[state=done]:bg-[#14804a] group-data-[state=done]:text-white">{i + 1}</span>{l}{i < labels.length - 1 && <span class="mx-1 h-px w-8 bg-line"></span>}
+      </li>
+    ))}
+  </ol>
+  <h1 data-title class="mt-4 text-3xl tracking-tight">Create the admin account</h1>
+  <p class="mt-1 text-sm text-muted">This is the owner account. It can see every lecturer and exam, so keep the password private.</p>
+
+  <form data-setup novalidate class="mt-6">
+    <div data-step class="space-y-4">
+      <label class="block text-sm font-semibold">Set-up code<input name="code" autocomplete="off" class="field mt-1.5 font-mono font-normal" placeholder="Printed where the server runs" /><span class="mt-1 block text-xs font-normal text-muted">The server prints a one-time code the first time it starts. Only the person running it has this.</span><span data-err="code" role="alert" class="mt-1 block text-xs text-[#d63d4d] empty:hidden"></span></label>
+      <label class="block text-sm font-semibold">Your name<input name="name" autocomplete="name" class="field mt-1.5 font-normal" /><span data-err="name" role="alert" class="mt-1 block text-xs text-[#d63d4d] empty:hidden"></span></label>
+      <label class="block text-sm font-semibold">Email<input name="email" type="email" autocomplete="username" class="field mt-1.5 font-normal" /><span data-err="email" role="alert" class="mt-1 block text-xs text-[#d63d4d] empty:hidden"></span></label>
+      <label class="block text-sm font-semibold">Password<input name="password" type="password" autocomplete="new-password" class="field mt-1.5 font-normal" />
+        <span class="mt-2 flex items-center gap-2"><span class="h-1.5 flex-1 overflow-hidden rounded-full bg-mist"><span data-meter class="block h-full w-0 rounded-full"></span></span><span data-meter-text class="w-12 text-xs font-normal text-muted"></span></span>
+        <span class="mt-1 block text-xs font-normal text-muted">At least 10 characters, with letters and a number.</span>
+        <span data-err="password" role="alert" class="mt-1 block text-xs text-[#d63d4d] empty:hidden"></span></label>
+      <label class="block text-sm font-semibold">Type it again<input name="again" type="password" autocomplete="new-password" class="field mt-1.5 font-normal" /><span data-err="again" role="alert" class="mt-1 block text-xs text-[#d63d4d] empty:hidden"></span></label>
+      <label class="flex cursor-pointer items-center gap-2 text-sm"><input data-show type="checkbox" class="size-4 accent-royal" />Show passwords</label>
+      <button type="button" data-next class="btn btn-dark w-full cursor-pointer">Continue</button>
+    </div>
+
+    <div data-step hidden class="space-y-4">
+      <label class="block text-sm font-semibold">Platform name<input name="platform" value="HallPass" class="field mt-1.5 font-normal" /></label>
+      <label class="block text-sm font-semibold">Support email<input name="support" type="email" class="field mt-1.5 font-normal" placeholder="help@example.com" /><span class="mt-1 block text-xs font-normal text-muted">Where lecturers and students send reports.</span></label>
+      <div>
+        <label class="flex cursor-pointer items-center justify-between gap-4 border-b border-line py-3"><span><span class="block text-sm font-semibold">Anyone can sign up as a lecturer</span><span class="block text-xs text-muted">Free and open. You can pause it later.</span></span><input name="openSignup" type="checkbox" checked class="size-5 shrink-0 accent-royal" /></label>
+        <label class="flex cursor-pointer items-center justify-between gap-4 py-3"><span><span class="block text-sm font-semibold">Lecturers must verify their email</span><span class="block text-xs text-muted">Keeps fake accounts out.</span></span><input name="verifyEmail" type="checkbox" checked class="size-5 shrink-0 accent-royal" /></label>
+      </div>
+      <p data-err="server" role="alert" class="text-sm text-[#d63d4d] empty:hidden"></p>
+      <div class="flex gap-2"><button type="button" data-back class="btn btn-line cursor-pointer">Back</button><button data-finish class="btn btn-dark flex-1 cursor-pointer disabled:opacity-60">Finish set-up</button></div>
+    </div>
+  </form>
+  <script>
+    import '../../scripts/admin-setup';
+  </script>
+</AdminAuth>

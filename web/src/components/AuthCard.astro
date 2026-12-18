@@ -1,0 +1,108 @@
+---
+// Lecturer sign-up and sign-in. The form is handled by scripts/auth.ts, which talks to the server.
+import Base from '../layouts/Base.astro';
+import Portrait from './Portrait.astro';
+
+const icons = {
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4.5-5.5 8-5.5s7 1.5 8 5.5',
+  school: 'M3 9l9-5 9 5-9 5zM7 11.5V16c3 2.5 7 2.5 10 0v-4.5M21 9v5',
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3M12 14.5v2',
+};
+
+interface Props {
+  title: string;
+  intro: string;
+  mode: 'login' | 'signup';
+  fields: { name: string; label: string; type: string; placeholder: string; icon: keyof typeof icons; autocomplete: string }[];
+  action: string;
+  other: { text: string; href: string; label: string };
+  panel: { heading: string; points: string[]; who: 'student' | 'lecturer' };
+}
+const { title, intro, mode, fields, action, other, panel } = Astro.props;
+---
+
+<Base title={`${title} — HallPass`} description={`${title} to HallPass.`}>
+  <main class="grid min-h-screen sm:grid-cols-2">
+    <div class="flex flex-col px-6 py-6 md:px-12">
+      <div class="flex items-center justify-between gap-4">
+        <a href="/" class="shrink-0"><img src="/logo.webp" alt="HallPass" width="541" height="192" class="h-11 w-auto" /></a>
+        <a href="/" class="text-sm text-muted hover:text-royal">← Back to home</a>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <h1 class="text-4xl tracking-tight">{title}</h1>
+        <p class="mt-2 text-muted">{intro}</p>
+        <form data-auth-form={mode} novalidate class="mt-6 space-y-4">
+            {fields.map((f) => (
+              <label class="block text-sm font-semibold">
+                {f.label}
+                <span class="relative mt-1.5 block">
+                  <svg viewBox="0 0 24 24" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[f.icon]} /></svg>
+                  <input name={f.name} type={f.type} aria-label={f.label} placeholder={f.placeholder} autocomplete={f.autocomplete} class:list={['w-full rounded-xl border border-line bg-white py-3 pl-12 font-normal', f.type === 'password' ? 'pr-12' : 'pr-4']} />
+                  {f.type === 'password' && (
+                    <button type="button" data-eye aria-label="Show password" aria-pressed="false" class="group absolute right-2 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted hover:text-royal">
+                      <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 100-6 3 3 0 000 6z" />
+                        <path d="M4 4l16 16" class="hidden group-aria-pressed:block" />
+                      </svg>
+                    </button>
+                  )}
+                </span>
+              </label>
+            ))}
+            <p data-error role="alert" class="text-sm text-[#d63d4d] empty:hidden"></p>
+            <button data-submit class="btn btn-dark w-full cursor-pointer disabled:opacity-60">{action}</button>
+          </form>
+        <div data-done hidden class="mt-6 rounded-xl bg-[#dff5e8] p-4 text-sm text-[#14804a]"></div>
+        {mode === 'login' && (
+          <details class="mt-5 text-sm text-muted">
+            <summary class="cursor-pointer">Forgot your password?</summary>
+            <form data-forgot novalidate class="mt-3 flex gap-2">
+              <input data-forgot-email type="email" aria-label="Your email" placeholder="you@school.edu.ng" class="field min-w-0 flex-1 !py-2 text-ink" />
+              <button class="btn btn-line cursor-pointer !py-2 text-sm text-ink">Send link</button>
+            </form>
+            <p data-forgot-msg role="status" class="mt-2 text-xs empty:hidden"></p>
+          </details>
+        )}
+        <p class="mt-6 text-center text-sm text-muted">{other.text} <a href={other.href} class="text-royal underline">{other.label}</a></p>
+      </div>
+    </div>
+
+    <aside class="hidden p-3 sm:block">
+      <div class="relative flex h-full flex-col items-center justify-center overflow-hidden rounded-[2rem] bg-sky px-6 py-10 text-center">
+        <svg class="absolute inset-0 size-full" viewBox="0 0 600 800" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".8" aria-hidden="true">
+          <path d="M80-20C70 100 240 180 380 130S470 20 420-30" />
+          <path d="M-20 660C130 560 330 540 430 620s90 140 90 200" />
+          <ellipse cx="560" cy="360" rx="150" ry="120" />
+        </svg>
+        <div class="relative flex flex-col items-center">
+          <div class="w-48 md:w-60"><Portrait who={panel.who} /></div>
+          <h2 class="mt-6 max-w-sm text-balance text-3xl leading-tight tracking-tight lg:text-4xl">{panel.heading}</h2>
+          <ul class="mt-6 space-y-2.5 text-left">
+            {panel.points.map((p) => (
+              <li class="flex items-center gap-3 rounded-xl bg-white/70 px-4 py-2.5 text-sm">
+                <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-royal text-xs text-white" aria-hidden="true">✓</span>
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <script>
+    import '../scripts/auth';
+  </script>
+  <script>
+    for (const eye of document.querySelectorAll<HTMLButtonElement>('[data-eye]')) {
+      eye.addEventListener('click', () => {
+        const input = eye.parentElement!.querySelector('input')!;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', String(show));
+        eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
+  </script>
+</Base>

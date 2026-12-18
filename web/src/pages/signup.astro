@@ -1,0 +1,22 @@
+---
+import AuthCard from '../components/AuthCard.astro';
+---
+
+<AuthCard
+  title="Sign up"
+  intro="Create an account to set up your first exam."
+  mode="signup"
+  fields={[
+    { name: 'name', label: 'Full name', type: 'text', placeholder: 'Your full name', icon: 'user', autocomplete: 'name' },
+    { name: 'institution', label: 'Institution', type: 'text', placeholder: 'Your university or college', icon: 'school', autocomplete: 'organization' },
+    { name: 'email', label: 'Email', type: 'email', placeholder: 'you@school.edu.ng', icon: 'mail', autocomplete: 'email' },
+    { name: 'password', label: 'Password', type: 'password', placeholder: 'At least 10 characters, with a number', icon: 'lock', autocomplete: 'new-password' },
+  ]}
+  action="Create account"
+  other={{ text: 'Already have an account?', href: '/login', label: 'Log in' }}
+  panel={{
+    who: 'lecturer',
+    heading: 'Set, monitor and mark in one place',
+    points: ['Shuffled papers from your question bank', 'Live view of the whole hall', 'Results exported to Excel or CSV'],
+  }}
+/>

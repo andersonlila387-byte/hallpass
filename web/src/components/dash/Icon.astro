@@ -1,0 +1,31 @@
+---
+const paths = {
+  grid: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  file: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
+  users: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c.8-3.6 3.3-5 6-5s5.2 1.4 6 5M16 4.5a3.5 3.5 0 010 6.6M18 15c1.8.7 2.8 2.3 3 5',
+  monitor: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  book: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11',
+  chart: 'M5 20V11M12 20V4M19 20v-6',
+  sheet: 'M5 3h14v18H5zM5 9h14M5 15h14M10 9v12',
+  gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1',
+  help: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.5h.01',
+  out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  bell: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',
+  chat: 'M4 5h16v11H9l-5 4z',
+  globe: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z',
+  plus: 'M12 5v14M5 12h14',
+  arrow: 'M7 17L17 7M8 7h9v9',
+  clock: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
+  edit: 'M5 19h4L19 9l-4-4L5 15zM13 7l4 4',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  close: 'M6 6l12 12M18 6L6 18',
+  pin: 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+};
+export type IconName = keyof typeof paths;
+interface Props { name: IconName; class?: string }
+const { name, class: cls = 'size-5' } = Astro.props;
+---
+
+<svg viewBox="0 0 24 24" class:list={['shrink-0', cls]} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>

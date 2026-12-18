@@ -1,0 +1,50 @@
+---
+import Icon from './Icon.astro';
+import BottomNav from './BottomNav.astro';
+import { groups as lecturerGroups, adminGroups, isCurrent } from './menu';
+
+const { admin = false } = Astro.props;
+const groups = admin ? adminGroups : lecturerGroups;
+const path = Astro.url.pathname;
+import Portrait from '../Portrait.astro';
+
+---
+
+<div class="flex items-center justify-between bg-white px-4 py-3 sm:hidden">
+  <a href="/" class="flex items-center gap-2 text-xl"><img src="/icon-96.png" alt="" width="28" height="28" class="size-7" />HallPass</a>
+  {admin ? <span class="rounded-md bg-ink px-2 py-1 text-[0.65rem] uppercase tracking-wide text-white">Admin</span> : <div class="size-9 overflow-hidden rounded-full bg-sun" aria-hidden="true"><Portrait who="lecturer" /></div>}
+</div>
+
+<BottomNav admin={admin} />
+
+<aside class="hidden bg-white p-3 sm:sticky sm:top-0 sm:flex sm:h-screen sm:w-16 sm:shrink-0 sm:flex-col sm:overflow-y-auto lg:w-60 lg:p-4">
+  <a href="/" class="flex items-center justify-center gap-2 text-2xl lg:justify-start lg:px-2">
+    <img src="/icon-96.png" alt="" width="32" height="32" class="size-8" /><span class="sr-only lg:not-sr-only">HallPass</span>{admin && <span class="ml-1 hidden rounded-md bg-ink px-1.5 py-0.5 text-[0.65rem] uppercase tracking-wide text-white lg:inline">Admin</span>}
+  </a>
+  <nav aria-label={admin ? 'Admin' : 'Dashboard'} class="mt-4">
+    {groups.map((g) => (
+      <div class="mt-4">
+        <p class="hidden px-3 pb-2 text-[0.7rem] font-semibold uppercase tracking-wide lg:block">{g.title}</p>
+        <ul class="space-y-0.5">
+          {g.items.map((n) => {
+            const Tag = n.href ? 'a' : 'span';
+            return (
+              <li>
+                <Tag href={n.href} title={n.href ? n.label : `${n.label} (coming soon)`} aria-current={isCurrent(n.href, path) ? 'page' : undefined}
+                  class:list={['flex items-center justify-center gap-3 rounded-lg px-3 py-2 text-sm lg:justify-start', isCurrent(n.href, path) ? 'bg-royal text-white' : 'text-ink/80', n.href && !isCurrent(n.href, path) && 'hover:bg-mist']}>
+                  <Icon name={n.icon} class="size-[1.15rem]" /><span class="sr-only lg:not-sr-only">{n.label}</span>
+                </Tag>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ))}
+  </nav>
+  <div class="mt-auto hidden items-center gap-3 rounded-xl bg-mist p-2.5 lg:flex">
+    <div class="size-10 shrink-0 overflow-hidden rounded-full bg-sun" aria-hidden="true"><Portrait who="lecturer" /></div>
+    <div class="min-w-0 text-sm">
+      {admin ? <><p data-admin-name class="truncate font-semibold">Platform admin</p><p data-admin-email class="truncate text-xs text-muted">You run HallPass</p></> : <><p data-me-name class="truncate font-semibold"></p><p data-me-email class="truncate text-xs text-muted"></p></>}
+    </div>
+  </div>
+</aside>

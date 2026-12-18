@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Confirm your email — HallPass" description="Confirm your HallPass email address.">
+  <meta name="robots" content="noindex" />
+  <main class="flex min-h-screen items-center justify-center bg-mist px-4 py-10">
+    <div class="card w-full max-w-sm p-6 text-center sm:p-8">
+      <a href="/" class="mx-auto flex w-fit items-center gap-2 text-xl"><img src="/icon-96.png" alt="" width="32" height="32" class="size-8" />HallPass</a>
+      <h1 data-title class="mt-6 text-2xl tracking-tight">Confirming your email…</h1>
+      <p data-text role="status" class="mt-2 text-sm text-muted"></p>
+      <a data-next href="/login" hidden class="btn btn-dark mt-6 inline-flex cursor-pointer">Sign in</a>
+    </div>
+  </main>
+  <script>
+    import { api, ApiError } from '../scripts/api';
+    const title = document.querySelector<HTMLElement>('[data-title]')!;
+    const text = document.querySelector<HTMLElement>('[data-text]')!;
+    const next = document.querySelector<HTMLElement>('[data-next]')!;
+    const token = new URLSearchParams(location.search).get('token') ?? '';
+    (async () => {
+      if (!token) { title.textContent = 'This link is not complete'; text.textContent = 'Open the link from your email again.'; return; }
+      try {
+        await api('POST', '/v1/auth/verify', { token });
+        title.textContent = 'Email confirmed'; text.textContent = 'Your account is ready. You can sign in now.'; next.hidden = false;
+      } catch (e) {
+        title.textContent = 'This link did not work';
+        text.textContent = e instanceof ApiError ? e.message : 'Something went wrong.';
+      }
+    })();
+  </script>
+</Base>

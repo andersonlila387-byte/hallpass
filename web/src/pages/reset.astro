@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Choose a new password — HallPass" description="Choose a new HallPass password.">
+  <meta name="robots" content="noindex" />
+  <main class="flex min-h-screen items-center justify-center bg-mist px-4 py-10">
+    <div class="card w-full max-w-sm p-6 sm:p-8">
+      <a href="/" class="flex items-center gap-2 text-xl"><img src="/icon-96.png" alt="" width="32" height="32" class="size-8" />HallPass</a>
+      <h1 class="mt-6 text-3xl tracking-tight">Choose a new password</h1>
+      <p class="mt-1 text-sm text-muted">At least 10 characters, with letters and a number. You will be signed out everywhere else.</p>
+      <form data-reset novalidate class="mt-6 space-y-4">
+        <label class="block text-sm font-semibold">New password<input name="password" type="password" autocomplete="new-password" class="field mt-1.5 font-normal" /></label>
+        <label class="block text-sm font-semibold">Type it again<input name="again" type="password" autocomplete="new-password" class="field mt-1.5 font-normal" /></label>
+        <p data-msg role="alert" class="text-sm text-[#d63d4d] empty:hidden"></p>
+        <button class="btn btn-dark w-full cursor-pointer disabled:opacity-60">Save password</button>
+      </form>
+      <p data-done hidden class="mt-6 rounded-xl bg-[#dff5e8] p-3 text-sm text-[#14804a]">Your password was changed. <a href="/login" class="underline">Sign in</a></p>
+    </div>
+  </main>
+  <script>
+    import { api, ApiError, passwordProblem } from '../scripts/api';
+    const form = document.querySelector<HTMLFormElement>('[data-reset]')!;
+    const msg = document.querySelector<HTMLElement>('[data-msg]')!;
+    const token = new URLSearchParams(location.search).get('token') ?? '';
+    if (!token) msg.textContent = 'This link is not complete. Open the link from your email again.';
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = (form.elements.namedItem('password') as HTMLInputElement).value;
+      const again = (form.elements.namedItem('again') as HTMLInputElement).value;
+      const problem = passwordProblem(pw);
+      if (!token) return;
+      if (problem) { msg.textContent = problem; return; }
+      if (pw !== again) { msg.textContent = 'The two passwords are not the same.'; return; }
+      try {
+        await api('POST', '/v1/auth/reset', { token, password: pw });
+        form.hidden = true; document.querySelector<HTMLElement>('[data-done]')!.hidden = false;
+      } catch (x) { msg.textContent = x instanceof ApiError ? x.message : 'Something went wrong.'; }
+    });
+  </script>
+</Base>

@@ -1,0 +1,95 @@
+---
+import Dash from '../../layouts/Dash.astro';
+import Icon from '../../components/dash/Icon.astro';
+
+const tiles = [['Joined', 'joined'], ['Writing', 'writing'], ['Submitted', 'submitted'], ['Need attention', 'problems']] as const;
+const columns = [['name', 'Student'], ['number', 'Number'], ['status', 'Status'], ['progress', 'Progress'], ['problem', 'Problem'], ['seen', 'Last seen']] as const;
+---
+
+<Dash title="Watch exam" description="Watch one exam closely.">
+  <div data-missing hidden class="card p-8 text-center">
+    <p class="text-lg">This exam has not been started</p>
+    <a href="/monitor" class="btn btn-dark mt-4 inline-flex text-sm">Back to Live monitor</a>
+  </div>
+
+  <div data-main hidden class="space-y-3 lg:space-y-4">
+    <header class="card p-4 lg:px-5">
+      <a href="/monitor" class="text-sm text-royal hover:underline">← All exams</a>
+      <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 class="text-2xl tracking-tight" data-title>—</h1>
+          <p class="mt-1 flex items-center gap-2 text-sm text-muted"><span data-dot class="size-2.5 rounded-full bg-line"></span><span data-phase></span></p>
+        </div>
+
+        <details data-controls class="relative">
+          <summary class="btn btn-dark flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden"><Icon name="gear" class="size-4" />Exam controls</summary>
+          <div class="absolute left-0 z-20 mt-2 sm:left-auto sm:right-0 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-4 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-sm font-semibold">Give more time</p>
+              <button type="button" data-controls-close aria-label="Close exam controls" class="flex size-8 cursor-pointer items-center justify-center rounded-full bg-mist hover:bg-line"><Icon name="close" class="size-4" /></button>
+            </div>
+            <div class="mt-2 grid grid-cols-3 gap-2">
+              {[5, 10, 15].map((m) => <button type="button" data-time={m} class="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm hover:bg-mist">+{m} min</button>)}
+            </div>
+            <p data-time-note class="mt-1 text-xs text-muted">Adds minutes for everyone. If the exam has ended, it opens again.</p>
+            <hr class="my-3 border-line" />
+            <button type="button" data-end class="w-full cursor-pointer rounded-lg border border-line px-3 py-2 text-left text-sm hover:bg-mist"><span class="block font-semibold">End exam now</span><span class="text-xs text-muted">Everyone still writing is submitted automatically.</span></button>
+            <button type="button" data-cancel class="mt-2 w-full cursor-pointer rounded-lg border border-[#d63d4d] px-3 py-2 text-left text-sm text-[#d63d4d] hover:bg-[#fde3e6]"><span class="block font-semibold">Cancel exam</span><span class="text-xs">Stops everyone straight away and tells them it was cancelled. Answers already written are kept.</span></button>
+          </div>
+        </details>
+      </div>
+
+      <dl class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted">Started</dt><dd class="text-lg" data-started>—</dd></div>
+        <div><dt class="text-muted">Ends</dt><dd class="text-lg" data-ends>—</dd></div>
+        <div><dt class="text-muted">Time left</dt><dd class="text-lg tabular-nums" data-left>—</dd></div>
+        <div><dt class="text-muted">Hall PIN</dt><dd class="text-lg tabular-nums tracking-widest" data-pin>—</dd></div>
+      </dl>
+    </header>
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      {tiles.map(([name, key]) => (
+        <div class="card flex items-center justify-between p-4"><span class="text-sm text-muted">{name}</span><span class="text-2xl" data-stat={key}>0</span></div>
+      ))}
+    </div>
+
+    <p data-retake-note hidden role="status" class="card border border-sun bg-sun/30 p-3 text-sm"></p>
+
+    <section class="card p-3 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <ul data-views class="flex flex-wrap gap-x-1 gap-y-1 text-sm"></ul>
+        <label class="flex items-center gap-2 rounded-xl border border-line bg-white px-3"><Icon name="search" class="size-4 text-muted" /><input data-search type="search" aria-label="Search students" placeholder="Search name or number" class="w-48 bg-transparent py-2 text-sm outline-none" /></label>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-mist/60 p-3 text-sm">
+        <span data-selected class="text-muted">Tick the students who should write again, then press Allow retake.</span>
+        <button type="button" data-retake-selected hidden class="btn btn-dark ml-auto cursor-pointer !px-4 !py-2 text-sm">Allow retake</button>
+      </div>
+
+      <div class="mt-3 md:overflow-x-auto">
+        <table class="w-full text-left text-sm max-md:block md:min-w-[52rem]">
+          <thead class="max-md:hidden">
+            <tr class="border-b border-line text-xs text-muted">
+              <th class="w-10 px-3 py-2"><input type="checkbox" data-all aria-label="Select everyone shown" class="size-4 accent-royal" /></th>
+              {columns.map(([key, name]) => (
+                <th class="px-3 py-2 font-normal" aria-sort="none" data-th={key}><button type="button" data-sort={key} class="flex cursor-pointer items-center gap-1 hover:text-ink">{name}<span data-arrow class="text-[0.7rem]"></span></button></th>
+              ))}
+              <th class="px-3 py-2 text-right font-normal">Action</th>
+            </tr>
+          </thead>
+          <tbody data-rows class="max-md:block"></tbody>
+        </table>
+        <p data-none hidden class="p-8 text-center text-muted"></p>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span data-count class="text-muted"></span>
+        <button type="button" data-more hidden class="cursor-pointer rounded-lg border border-line px-4 py-2"></button>
+      </div>
+      <p class="mt-2 text-xs text-muted">Updates by itself. A student who has not reported in for 30 seconds while writing is marked “Network problem”. Allow retake clears their attempt so they can start again; their old answers are kept for you.</p>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/monitor-view';
+  </script>
+</Dash>

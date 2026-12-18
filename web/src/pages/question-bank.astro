@@ -1,0 +1,142 @@
+---
+import Dash from '../layouts/Dash.astro';
+import Icon from '../components/dash/Icon.astro';
+
+const tiles = [['Questions', 'total'], ['Courses', 'courses'], ['Topics', 'topics'], ['Showing', 'showing']] as const;
+const columns = [['text', 'Question'], ['type', 'Type'], ['course', 'Course'], ['topic', 'Topic'], ['difficulty', 'Level'], ['marks', 'Marks'], ['answer', 'Answer']] as const;
+const label = 'text-sm font-semibold';
+---
+
+<Dash title="Question bank" description="Questions you save once and reuse in any exam.">
+  <header class="card flex flex-wrap items-center justify-between gap-3 p-4 lg:px-5">
+    <div>
+      <h1 class="text-2xl tracking-tight">Question bank</h1>
+      <p class="text-sm text-muted">Save a question once, then add it to any exam from Create exam</p>
+    </div>
+    <button type="button" data-new class="btn btn-dark flex cursor-pointer items-center gap-2 text-sm"><Icon name="plus" class="size-4" />Add question</button>
+  </header>
+
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+    {tiles.map(([name, key]) => (
+      <div class="card flex items-center justify-between p-4"><span class="text-sm text-muted">{name}</span><span class="text-2xl" data-stat={key}>0</span></div>
+    ))}
+  </div>
+
+  <section class="card p-3 sm:p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <ul data-views class="flex flex-wrap gap-x-1 text-sm"></ul>
+      <label class="flex items-center gap-2 rounded-xl border border-line bg-white px-3"><Icon name="search" class="size-4 text-muted" /><input data-search type="search" aria-label="Search questions" placeholder="Search questions" class="w-48 bg-transparent py-2 text-sm outline-none" /></label>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <select data-bulk aria-label="Bulk actions" class="field !w-auto"><option value="">Bulk actions</option><option value="delete">Delete</option></select>
+        <button type="button" data-apply class="cursor-pointer rounded-lg border border-line px-3 py-2">Apply</button>
+        <span data-selected class="text-muted"></span>
+      </div>
+      <div data-pager class="flex flex-wrap items-center gap-2 text-sm"></div>
+    </div>
+
+    <div class="mt-3 rounded-2xl border border-line bg-mist/40 p-3">
+      <div class="flex items-center justify-between gap-2">
+        <p class="flex items-center gap-2 text-sm font-semibold">Filters <span data-active hidden class="rounded-full bg-royal px-2 py-0.5 text-xs font-normal text-white"></span></p>
+        <button type="button" data-reset hidden class="cursor-pointer text-sm text-royal hover:underline">Reset filters</button>
+      </div>
+      <div class="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <label class="text-xs text-muted">Course<select data-course class="field mt-1 !py-2 text-sm text-ink"></select></label>
+        <label class="text-xs text-muted">Topic<select data-topic class="field mt-1 !py-2 text-sm text-ink"></select></label>
+        <label class="text-xs text-muted">Difficulty<select data-difficulty class="field mt-1 !py-2 text-sm text-ink"><option value="">All</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
+      </div>
+    </div>
+
+    <div class="mt-3 md:overflow-x-auto">
+      <table class="w-full text-left text-sm max-md:block md:min-w-[52rem]">
+        <thead class="max-md:hidden">
+          <tr class="border-b border-line text-xs text-muted">
+            <th class="w-10 px-3 py-2"><input type="checkbox" data-all aria-label="Select all on this page" class="size-4 accent-royal" /></th>
+            {columns.map(([key, name]) => (
+              <th class="px-3 py-2 font-normal" aria-sort="none" data-th={key}><button type="button" data-sort={key} class="flex cursor-pointer items-center gap-1 hover:text-ink">{name}<span data-arrow class="text-[0.7rem]"></span></button></th>
+            ))}
+            <th class="px-3 py-2 text-right font-normal">Actions</th>
+          </tr>
+        </thead>
+        <tbody data-rows class="max-md:block"></tbody>
+      </table>
+      <p data-empty hidden class="p-8 text-center text-muted"></p>
+    </div>
+    <div class="mt-3 flex items-center justify-between gap-3 text-sm"><span data-count class="text-muted"></span><div data-pager class="flex flex-wrap items-center gap-2"></div></div>
+  </section>
+
+  <dialog data-dialog class="m-auto max-h-[92dvh] w-[min(40rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-0 text-ink backdrop:bg-ink/40">
+    <form data-form method="dialog" novalidate class="space-y-4 p-5">
+      <div class="flex items-start justify-between gap-3">
+        <h2 class="text-xl" data-dialog-title>Add question</h2>
+        <button type="button" data-close aria-label="Close" class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-mist"><Icon name="close" class="size-4" /></button>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="text-sm">Type
+          <select name="type" class="field mt-1"><option value="objective">Objective (pick A to D)</option><option value="truefalse">True or false</option><option value="theory">Theory (written answer)</option></select>
+        </label>
+        <label class="text-sm">Marks<input name="marks" type="number" min="1" value="1" class="field mt-1" /></label>
+      </div>
+
+      <div>
+        <label class={label} for="bq-text">Question</label>
+        <textarea id="bq-text" name="text" rows="3" placeholder="Type the question, or add a picture of it" class="field mt-1.5"></textarea>
+        <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          <label class="cursor-pointer rounded-lg border border-line px-3 py-2 text-royal has-focus-visible:outline-2">Upload a picture<input data-image type="file" accept="image/*" class="sr-only" /></label>
+          <button type="button" data-clear hidden class="cursor-pointer text-[#d63d4d]">Remove picture</button>
+        </div>
+        <img data-preview hidden alt="Picture of the question" class="mt-3 max-h-56 rounded-xl border border-line" />
+      </div>
+
+      <div data-group="objective">
+        <p class={label}>Options <span class="font-normal text-muted">(select the correct one)</span></p>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+          {['A', 'B', 'C', 'D'].map((k, i) => (
+            <label class="flex items-center gap-2 rounded-xl border border-line px-3 py-2 has-checked:border-royal has-checked:bg-royal/5">
+              <input type="radio" name="correct" value={i} aria-label={`${k} is correct`} class="size-4 shrink-0 accent-royal" />
+              <span class="text-sm text-muted">{k}</span>
+              <input data-option aria-label={`Option ${k}`} placeholder={`Option ${k}`} class="w-full min-w-0 bg-transparent text-sm outline-none focus-visible:underline" />
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div data-group="truefalse" hidden>
+        <p class={label}>Correct answer</p>
+        <div class="mt-2 flex gap-2">
+          {['True', 'False'].map((k, i) => (
+            <label class="flex flex-1 items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm has-checked:border-royal has-checked:bg-royal/5"><input type="radio" name="correctTf" value={i} class="size-4 accent-royal" />{k}</label>
+          ))}
+        </div>
+      </div>
+
+      <div data-group="theory" hidden class="grid gap-3">
+        <label class="text-sm">Answer format
+          <select name="format" class="field mt-1"><option value="short">Short answer</option><option value="essay">Long answer</option><option value="number">Number</option><option value="photo">Photo of written work</option></select>
+        </label>
+        <label class="text-sm">Correct answer or marking points<textarea name="answer" rows="3" class="field mt-1" placeholder="What a full-mark answer must contain"></textarea></label>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        <label class="text-sm">Course<input name="course" list="bq-courses" placeholder="e.g. CSC 205" class="field mt-1 uppercase" /></label>
+        <label class="text-sm">Topic<input name="topic" list="bq-topics" placeholder="e.g. Queues" class="field mt-1" /></label>
+        <label class="text-sm">Difficulty<select name="difficulty" class="field mt-1"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></label>
+      </div>
+      <datalist id="bq-courses"></datalist>
+      <datalist id="bq-topics"></datalist>
+
+      <p data-error role="alert" class="text-sm text-[#d63d4d]"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close class="btn btn-line cursor-pointer text-sm">Cancel</button>
+        <button type="submit" class="btn btn-dark cursor-pointer text-sm">Save question</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    import '../scripts/question-bank';
+  </script>
+</Dash>

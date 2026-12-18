@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/exam/:code",
+      "destination": "/exam"
+    }
+  ]
+}

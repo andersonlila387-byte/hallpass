@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "web-preview", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview", "--prefix", "web"], "port": 4321 },
+    { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "server"], "port": 3000 }
+  ]
+}
