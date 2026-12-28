@@ -54,14 +54,15 @@ export type AiCaller = (provider: ProviderId, key: string, model: string, system
 
 export const callProvider: AiCaller = async (id, key, model, system, user, maxTokens) => {
   let res: Response;
+  const signal = AbortSignal.timeout(60_000); // a provider that never answers must not hold up the queue
   try {
     if (id === 'claude') {
-      res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
+      res = await fetch('https://api.anthropic.com/v1/messages', { signal, method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }) });
     } else if (id === 'gemini') {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens } }) });
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { signal, method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { maxOutputTokens: maxTokens } }) });
     } else {
       const url = id === 'openai' ? 'https://api.openai.com/v1/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
-      res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
+      res = await fetch(url, { signal, method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ model, [id === 'openai' ? 'max_completion_tokens' : 'max_tokens']: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }) });
     }
   } catch {
     throw new AiError('network', 'Could not reach the AI service.');
@@ -141,11 +142,17 @@ export interface AiEnv { db: Db; master: Buffer | null; caller: AiCaller }
 const pause = (env: AiEnv, a: string, q: string, status: 'paused' | 'failed' | 'skipped', error: string) =>
   env.db.query('UPDATE ai_jobs SET status = $3, error = $4 WHERE attempt_id = $1 AND question_id = $2', [a, q, status, error]);
 
+/** Enough for models that think before they answer; the reply itself is one line, and only what is used is charged. */
+const MAX_REPLY_TOKENS = 2000;
+
+/** Puts back jobs whose server stopped half way. */
+export const requeueStale = (db: Db, minutes = 5) => db.query(`UPDATE ai_jobs SET status = 'queued' WHERE status = 'running' AND (started_at IS NULL OR started_at <= now() - make_interval(mins => $1))`, [minutes]);
+
 /** Does one waiting job. Returns false when nothing was waiting. */
 export async function runOneJob(env: AiEnv): Promise<boolean> {
   const { db } = env;
   const claimed = (await db.query<any>(
-    `UPDATE ai_jobs SET status = 'running' WHERE (attempt_id, question_id) = (SELECT attempt_id, question_id FROM ai_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1) AND status = 'queued' RETURNING attempt_id, question_id, exam_id`))[0];
+    `UPDATE ai_jobs SET status = 'running', started_at = now() WHERE (attempt_id, question_id) = (SELECT attempt_id, question_id FROM ai_jobs WHERE status = 'queued' ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) AND status = 'queued' RETURNING attempt_id, question_id, exam_id`))[0];
   if (!claimed) return false;
   const { attempt_id: a, question_id: q, exam_id } = claimed;
   try {
@@ -180,7 +187,7 @@ export async function runOneJob(env: AiEnv): Promise<boolean> {
       const row = (await db.query<any>('SELECT key_encrypted, model FROM ai_keys WHERE user_id = $1 AND provider = $2', [owner, p]))[0];
       if (!row) continue;
       try {
-        const r = await env.caller(p, openKey(env.master, owner, row.key_encrypted), row.model || defaultModel[p], system, user, 300);
+        const r = await env.caller(p, openKey(env.master, owner, row.key_encrypted), row.model || defaultModel[p], system, user, MAX_REPLY_TOKENS);
         await record(db, owner, p, r.input, r.output);
         const parsed = parseReply(r.text, info.marks);
         if (!parsed) { await pause(env, a, q, 'failed', 'The AI did not give a usable mark. Mark it yourself or try again.'); return true; }
@@ -204,9 +211,9 @@ export async function runOneJob(env: AiEnv): Promise<boolean> {
   return true;
 }
 
-export async function runJobs(env: AiEnv, max = 50): Promise<number> {
+export async function runJobs(env: AiEnv, max = 50, until = Infinity): Promise<number> {
   let n = 0;
-  while (n < max && (await runOneJob(env))) n++;
+  while (n < max && Date.now() < until && (await runOneJob(env))) n++;
   return n;
 }
 

@@ -1,5 +1,5 @@
 // HallPass student offline shell. Keeps the exam pages and their scripts so a refresh still opens during a network break.
-// Network first (a new release is picked up whenever the phone is online). Never touches the API: that is another address.
+// Network first (a new release is picked up whenever the phone is online). Never touches the API (/v1).
 const V = 'hp-student-v1';
 const isPage = (u) => /^\/(take|exam)(\/[A-Za-z0-9]+)?\/?$/.test(u.pathname);
 const isAsset = (u) => /^\/_astro\//.test(u.pathname) || /\.(woff2?|png|webp|svg|webmanifest)$/.test(u.pathname);

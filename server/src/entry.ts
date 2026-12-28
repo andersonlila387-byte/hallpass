@@ -55,7 +55,7 @@ export function shuffled(n: number, seed: string): number[] {
   return out;
 }
 
-/** Simple in-memory limiter for sign-in tries. One server only; move to Redis when there are two. */
+/** Simple in-memory limiter for sign-in tries, for one always-on server. With several copies `countTry` in limits.ts is used instead. */
 const seen = new Map<string, number[]>();
 export function tooMany(key: string, max: number, windowMs: number): boolean {
   const now = Date.now();

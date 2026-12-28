@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { audit, requireUser, type Ctx } from '../app.js';
 import { HttpError, parse } from '../errors.js';
+import { sweep } from '../work.js';
 import { attemptFileKeys, dropObjects } from '../files.js';
 import { getSetting, putSetting } from '../settings.js';
 import { GRADES, computeResults, standardScale } from '../results.js';
@@ -35,6 +36,7 @@ export async function resultsRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get('/v1/exams/:id/results', { ...guard, ...ctx.limit(120, '1 minute') }, async (req) => {
     const { id } = parse(examParam, req.params);
     await mine(req.user!.id, id);
+    await sweep(db, Date.now(), id); // anyone whose phone died before the end must be in the results
     const r = await computeResults(db, id, await scaleFor(req.user!.id), (req.query as any)?.detail === '1');
     const qs = await db.query<any>('SELECT id, position, text, type, marks, elective FROM questions WHERE exam_id = $1 ORDER BY position', [id]);
     return { ...r, fixes: r.fixes.map((f) => ({ id: f.id, questionId: f.question_id, mode: f.mode, also: f.also, note: f.note, at: f.created_at })), questions: qs.map((q) => ({ id: q.id, number: q.position + 1, text: q.text, type: q.type, marks: q.marks, elective: q.elective })) };

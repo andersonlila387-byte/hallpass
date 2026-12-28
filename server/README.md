@@ -1,6 +1,6 @@
 # HallPass server
 
-Node 22+, Fastify, PostgreSQL. Steps 1 to 10 of [SERVER-PLAN.md](../SERVER-PLAN.md): project setup, accounts, exams and questions, student entry, session control, writing and submitting, live monitor, marking and results, AI marking, pictures and photo answers.
+Node 24, Fastify, PostgreSQL. Steps 1 to 10 of [SERVER-PLAN.md](../SERVER-PLAN.md): project setup, accounts, exams and questions, student entry, session control, writing and submitting, live monitor, marking and results, AI marking, pictures and photo answers.
 
 ## Run it
 ```
@@ -16,11 +16,14 @@ npm test           # all tests
 - **Email:** set `SMTP_URL` (for example `smtps://user:password@smtp.example.com:465`) and `MAIL_FROM`. Without them emails are printed in the server console, and in production lecturers cannot verify their address. Messages that cannot be sent at once (the mail service is down or slow) never fail the request: they wait in a small outbox and are retried after 1, 5, 15, 60 and 240 minutes, then marked failed and kept for 7 days (their text is cleared). Admin: `GET /v1/admin/mail` (is it set up, how many waiting or failed) and `POST /v1/admin/mail/test {to}` (sends one message now and reports the mail service's error). Set up SPF and DKIM for the sending domain.
 - **Behind a proxy or load balancer:** set `TRUST_PROXY=true`. Set `WEB_ORIGINS` to your website addresses.
 
+- **On Vercel with Neon:** see [HOSTING.md](../HOSTING.md). It starts from `src/vercel.ts` instead of `src/index.ts`; background work is in `src/jobs.ts`.
+- **Tests on a real Postgres:** set `TEST_DATABASE_URL` (for example `postgres://postgres@127.0.0.1:5432/postgres`). Every test file makes its own database there and drops it. Without it the embedded one is used.
+
 ## Run it with the website
 1. Start the server (`npm run dev` in `server`). It prints a one-time set-up code.
 2. Build and open the website (`npm run build` then `npm run preview` in `web`, address http://localhost:4321).
 3. Open /admin. With no admin yet it sends you to set-up, where you enter the code.
-The website finds the server at `PUBLIC_API_URL` (set when building; default http://localhost:3000). Set the server's `WEB_ORIGINS` to the website address.
+The website finds the server at `PUBLIC_API_URL` (set when building; default http://localhost:3000; `/` means the website's own address). Set the server's `WEB_ORIGINS` to the website address.
 
 ## Endpoints
 `GET /v1/health` · `GET /v1/time` · `GET /v1/platform` · `GET /v1/setup/status` · `POST /v1/setup`

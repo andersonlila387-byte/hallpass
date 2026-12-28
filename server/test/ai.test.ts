@@ -60,6 +60,16 @@ describe('AI keys', () => {
     expect(() => openKey(master, 'user-2', sealed)).toThrow();
     expect(() => openKey(randomBytes(32), 'user-1', sealed)).toThrow();
   });
+  it('remembers a model chosen before the key is added, and uses it', async () => {
+    const before = (await other.put('/v1/ai/account', { active: 'openai', models: { openai: 'gpt-custom' } })).body;
+    expect(before.providers.find((p: any) => p.id === 'openai')).toMatchObject({ hasKey: false, model: 'gpt-custom' });
+    await other.put('/v1/ai/keys/openai', { key: 'sk-test-12345678' });
+    const uid = (await t.db.query<any>(`SELECT id FROM users WHERE email = 'beta@t.example'`))[0].id;
+    expect((await t.db.query<any>(`SELECT model FROM ai_keys WHERE user_id = $1 AND provider = 'openai'`, [uid]))[0].model).toBe('gpt-custom');
+    await other.put('/v1/ai/account', { active: 'openai', models: { openai: '' } }); // cleared: back to the default
+    expect((await other.get('/v1/ai/account')).body.providers.find((p: any) => p.id === 'openai').model).toBe('');
+    await other.delete('/v1/ai/keys/openai');
+  });
   it('is private to each lecturer, can be removed, and the account is validated', async () => {
     expect((await other.get('/v1/ai/account')).body.providers.every((p: any) => !p.hasKey)).toBe(true);
     expect((await other.get('/v1/ai/account')).body.ready).toBe(false);

@@ -1,5 +1,6 @@
-// Talks to the HallPass server. The address comes from PUBLIC_API_URL at build time (default: the local dev server).
-export const apiBase: string = (import.meta.env.PUBLIC_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:3000';
+// Talks to the HallPass server. The address comes from PUBLIC_API_URL at build time: "/" means the same address as the website
+// (on Vercel). Default: the local dev server.
+export const apiBase: string = ((import.meta.env.PUBLIC_API_URL as string | undefined) || 'http://localhost:3000').replace(/\/$/, '');
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public fields: Record<string, string> = {}, public retryAfter = 0, public extra: any = {}) { super(message); }

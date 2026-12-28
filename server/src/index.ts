@@ -3,7 +3,7 @@ import { loadConfig } from './config.js';
 import { openDb } from './open.js';
 import { migrate } from './migrate.js';
 import { startSweeper } from './work.js';
-import { startAiWorker } from './ai.js';
+import { requeueStale, startAiWorker } from './ai.js';
 import { startMailWorker } from './mailer.js';
 
 const config = loadConfig();
@@ -20,6 +20,7 @@ app.mail.check().then(
   (r) => (r === 'ok' ? app.log.info('Email: connected to the mail service.') : app.log.warn(config.isProd ? 'Email: not set up. Emails are only printed here and lecturers cannot verify their address. The admin can add SMTP settings on the Email page.' : 'Email: not set up, emails are printed here.')),
   (e) => app.log.error(`Email: cannot reach the mail service (${e.message}). Messages will be retried.`));
 const stopMail = startMailWorker(db, app.mail, (m) => app.log.warn(m));
+await requeueStale(db, 0); // this is the only server, so anything still marked as running was cut off
 const stopAi = startAiWorker(app.aiEnv, (m) => app.log.info(m));
 await app.listen({ port: config.port, host: config.host });
 

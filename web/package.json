@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "build:vercel": "node scripts/build-vercel.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

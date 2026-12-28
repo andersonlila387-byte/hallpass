@@ -119,15 +119,19 @@ export async function submitAttempt(db: Db, attemptId: string, opts: { automatic
 }
 
 /** Submits, for good, anyone who is still writing after their time (or the lecturer's End) plus the grace. A dead phone must not lose its answers. */
-export async function sweep(db: Db, now = Date.now()): Promise<number> {
-  const rows = await db.query<AttemptRow & { settings: Record<string, any> }>(
-    `SELECT a.*, e.settings FROM attempts a JOIN exams e ON e.id = a.exam_id JOIN exam_sessions s ON s.exam_id = a.exam_id
-     WHERE a.entered_at IS NOT NULL AND a.submitted_at IS NULL AND a.status = 'in' AND NOT s.cancelled`);
+export async function sweep(db: Db, now = Date.now(), examId: string | null = null): Promise<number> {
+  // Exams first: while they are still running, no student is read at all. This runs every 20 seconds during an exam.
+  const open = await db.query<SessionRow & { settings: Record<string, any> }>(
+    `SELECT s.*, jsonb_build_object('extraList', e.settings->'extraList', 'extraPercent', e.settings->'extraPercent') AS settings
+     FROM exam_sessions s JOIN exams e ON e.id = s.exam_id
+     WHERE NOT s.cancelled AND s.paused_at IS NULL AND ($1::uuid IS NULL OR s.exam_id = $1::uuid)
+       AND EXISTS (SELECT 1 FROM attempts a WHERE a.exam_id = s.exam_id AND a.entered_at IS NOT NULL AND a.submitted_at IS NULL AND a.status = 'in')`, [examId]);
   let n = 0;
-  for (const a of rows) {
-    const s = (await db.query<SessionRow>('SELECT * FROM exam_sessions WHERE exam_id = $1', [a.exam_id]))[0];
-    if (!s || s.paused_at) continue;
-    if (now > closeMs(s, a.settings, a, now) + GRACE_MS) { await submitAttempt(db, a.id, { automatic: true }); n++; }
+  for (const s of open) {
+    if (now <= (s.ended_at?.getTime() ?? endMs(s, now)) + GRACE_MS) continue; // extra time only ever makes it later
+    const rows = await db.query<Pick<AttemptRow, 'id' | 'student_key' | 'matric' | 'reg'>>(
+      `SELECT id, student_key, matric, reg FROM attempts WHERE exam_id = $1 AND entered_at IS NOT NULL AND submitted_at IS NULL AND status = 'in'`, [(s as any).exam_id]);
+    for (const a of rows) if (now > closeMs(s, s.settings, a, now) + GRACE_MS) { await submitAttempt(db, a.id, { automatic: true }); n++; }
   }
   return n;
 }

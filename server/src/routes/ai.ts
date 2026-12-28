@@ -20,11 +20,11 @@ export async function aiRoutes(app: FastifyInstance, ctx: Ctx) {
   const guard = { preHandler: requireUser };
 
   async function account(userId: string) {
-    const a = (await db.query<any>('SELECT active, fallback, limit_tokens FROM ai_accounts WHERE user_id = $1', [userId]))[0] ?? { active: 'claude', fallback: '', limit_tokens: 0 };
+    const a = (await db.query<any>('SELECT active, fallback, limit_tokens, models FROM ai_accounts WHERE user_id = $1', [userId]))[0] ?? { active: 'claude', fallback: '', limit_tokens: 0, models: {} };
     const keys = await db.query<any>('SELECT provider, last4, model FROM ai_keys WHERE user_id = $1', [userId]);
     return {
       active: a.active as ProviderId, fallback: a.fallback as ProviderId | '', limit: Number(a.limit_tokens),
-      providers: PROVIDERS.map((p) => { const k = keys.find((x) => x.provider === p); return { id: p, hasKey: !!k, last4: k?.last4 ?? '', model: k?.model || '', defaultModel: defaultModel[p] }; }),
+      providers: PROVIDERS.map((p) => { const k = keys.find((x) => x.provider === p); return { id: p, hasKey: !!k, last4: k?.last4 ?? '', model: k?.model || a.models[p] || '', defaultModel: defaultModel[p] }; }),
       ready: keys.some((k) => k.provider === a.active),
       available: !!ctx.master,
     };
@@ -38,8 +38,8 @@ export async function aiRoutes(app: FastifyInstance, ctx: Ctx) {
     if (Object.keys(b.models).some((p) => !(PROVIDERS as readonly string[]).includes(p))) throw new HttpError(400, 'bad_provider', 'Unknown provider.');
     if (b.fallback && b.fallback === b.active) throw new HttpError(400, 'bad_fallback', 'The backup must be a different provider.');
     await db.tx(async (q) => {
-      await q(`INSERT INTO ai_accounts (user_id, active, fallback, limit_tokens) VALUES ($1, $2, $3, $4)
-               ON CONFLICT (user_id) DO UPDATE SET active = EXCLUDED.active, fallback = EXCLUDED.fallback, limit_tokens = EXCLUDED.limit_tokens, updated_at = now()`, [req.user!.id, b.active, b.fallback, b.limit]);
+      await q(`INSERT INTO ai_accounts (user_id, active, fallback, limit_tokens, models) VALUES ($1, $2, $3, $4, $5::jsonb)
+               ON CONFLICT (user_id) DO UPDATE SET active = EXCLUDED.active, fallback = EXCLUDED.fallback, limit_tokens = EXCLUDED.limit_tokens, models = ai_accounts.models || EXCLUDED.models, updated_at = now()`, [req.user!.id, b.active, b.fallback, b.limit, JSON.stringify(b.models)]);
       for (const [p, m] of Object.entries(b.models)) await q('UPDATE ai_keys SET model = $3 WHERE user_id = $1 AND provider = $2', [req.user!.id, p, m]);
     });
     return account(req.user!.id);
@@ -50,7 +50,7 @@ export async function aiRoutes(app: FastifyInstance, ctx: Ctx) {
     const { key } = parse(keyBody, req.body);
     if (!ctx.master) throw new HttpError(503, 'ai_unavailable', 'AI keys cannot be stored on this server yet. The server owner must set AI_MASTER_KEY.');
     await db.query(
-      `INSERT INTO ai_keys (user_id, provider, key_encrypted, last4) VALUES ($1, $2, $3, $4)
+      `INSERT INTO ai_keys (user_id, provider, key_encrypted, last4, model) VALUES ($1, $2, $3, $4, COALESCE((SELECT models->>$2::text FROM ai_accounts WHERE user_id = $1), ''))
        ON CONFLICT (user_id, provider) DO UPDATE SET key_encrypted = EXCLUDED.key_encrypted, last4 = EXCLUDED.last4`, [req.user!.id, p, sealKey(ctx.master, req.user!.id, key), key.slice(-4)]);
     await audit(db, req.user!.id, 'ai.key.set', { provider: p });
     return account(req.user!.id);

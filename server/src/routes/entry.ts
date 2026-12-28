@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Ctx } from '../app.js';
 import { HttpError, parse } from '../errors.js';
-import { endMs, personalEndMs, flag, metresBetween, normId, sameName, shuffled, stateOf, studentState, tooMany, type SessionRow } from '../entry.js';
+import { endMs, personalEndMs, flag, metresBetween, normId, sameName, shuffled, stateOf, studentState, type SessionRow } from '../entry.js';
 import { questionsForStudent } from '../exams.js';
 import { newToken, sameSecret, sha256 } from '../security.js';
 import { makeNeedAttempt, type AttemptRow, type ExamRow } from '../attempt.js';
@@ -71,12 +71,12 @@ export async function entryRoutes(app: FastifyInstance, ctx: Ctx) {
     const set = e.settings;
     const id = normId(b.id);
     // Someone guessing numbers gets slowed down. The hall may share one network, so this is per student number, not per network.
-    if (tooMany(`${e.id}:${id}`, 10, 10 * 60_000)) throw new HttpError(429, 'slow_down', 'Too many tries for this number. Wait a few minutes and try again.');
+    if (await ctx.tooMany(`${e.id}:${id}`, 10, 10 * 60_000)) throw new HttpError(429, 'slow_down', 'Too many tries for this number. Wait a few minutes and try again.');
 
     const need = String(set.accessCode ?? '').trim();
     if (need && !sameSecret(b.accessCode.toUpperCase(), need.toUpperCase())) {
       // Trying many student numbers does not help someone guess the code: wrong codes are also counted per address.
-      if (tooMany(`code:${e.id}:${req.ip}`, 200, 10 * 60_000)) throw new HttpError(429, 'slow_down', 'Too many wrong access codes. Wait a few minutes and try again.');
+      if (await ctx.tooMany(`code:${e.id}:${req.ip}`, 200, 10 * 60_000)) throw new HttpError(429, 'slow_down', 'Too many wrong access codes. Wait a few minutes and try again.');
       throw new HttpError(403, 'bad_access_code', 'That access code is not correct.');
     }
 

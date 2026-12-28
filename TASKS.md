@@ -103,3 +103,8 @@ What still needs connecting on the website, step by step: see FRONTEND-CONNECT.m
 - [x] Answers are kept on the device and re-sent in the background; the exam page, questions and clock are cached on the device so a refresh during an outage still opens the paper
 - [x] A submit that cannot be sent is queued and sent by itself when the connection returns (`hallpass.submitq.<exam>`)
 - [x] Service worker (`web/public/sw.js`) keeps the student pages and scripts for a reload with no network at all
+
+## Online version (Vercel and Neon)
+- [x] The server runs without a disk or an always-on process; settings in vercel.json, steps in HOSTING.md
+- [ ] Test copy online, 500-student load test, real phones
+- [ ] Database backups and a practice restore

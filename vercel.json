@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["lhr1"],
+  "services": {
+    "web": {
+      "root": "web/",
+      "framework": "astro",
+      "buildCommand": "npm run build:vercel",
+      "outputDirectory": "dist",
+      "rewrites": [{ "source": "/exam/:code", "destination": "/exam" }]
+    },
+    "api": {
+      "root": "server/",
+      "framework": "fastify",
+      "entrypoint": "src/vercel.ts",
+      "buildCommand": "npm run migrate"
+    }
+  },
+  "rewrites": [
+    { "source": "/v1/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "crons": [{ "path": "/v1/cron/daily", "schedule": "0 2 * * *" }]
+}

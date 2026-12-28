@@ -9,6 +9,8 @@ import type { Db } from './db.js';
 import { HttpError } from './errors.js';
 import { createMailService, reliableMailer, type MailService, type Mailer, type TransportFactory } from './mailer.js';
 import { limitKey } from './attempt.js';
+import { tooMany } from './entry.js';
+import { countTry, sharedStore } from './limits.js';
 import { sha256 } from './security.js';
 import { setupRoutes } from './routes/setup.js';
 import { authRoutes } from './routes/auth.js';
@@ -27,7 +29,7 @@ import { diskStorage, memoryStorage, type Storage } from './storage.js';
 import { callProvider, loadMasterKey, type AiCaller } from './ai.js';
 
 export interface User { id: string; email: string; name: string; role: 'admin' | 'lecturer'; status: 'unverified' | 'active' | 'suspended'; institution: string; created_at: Date; email_verified_at: Date | null }
-export interface Ctx { db: Db; config: Config; mailer: Mailer; setupCode: string; ai: AiCaller; master: Buffer | null; storage: Storage; mail: MailService; limit: (max: number, window: string) => { config?: { rateLimit: { max: number; timeWindow: string } } } }
+export interface Ctx { db: Db; config: Config; mailer: Mailer; setupCode: string; ai: AiCaller; master: Buffer | null; storage: Storage; mail: MailService; /** Counts a try and says whether that is too many. */ tooMany: (key: string, max: number, windowMs: number) => Promise<boolean>; limit: (max: number, window: string) => { config?: { rateLimit: { max: number; timeWindow: string } } } }
 
 declare module 'fastify' {
   interface FastifyRequest { user: User | null }
@@ -46,7 +48,7 @@ export const requireAdmin = async (req: FastifyRequest) => {
   if (req.user.role !== 'admin') throw new HttpError(403, 'forbidden', 'Only the admin can do this.');
 };
 
-export interface Options { db: Db; config: Config; mailer?: Mailer; rateLimit?: boolean; setupCode?: string; logger?: boolean; ai?: AiCaller; masterKey?: Buffer | null; storage?: Storage; mailFactory?: TransportFactory }
+export interface Options { db: Db; config: Config; mailer?: Mailer; rateLimit?: boolean; setupCode?: string; logger?: boolean; ai?: AiCaller; masterKey?: Buffer | null; storage?: Storage; mailFactory?: TransportFactory; /** Several copies of the server may run: count strict limits in the database. */ sharedLimits?: boolean }
 
 export async function buildApp(o: Options) {
   const { db, config } = o;
@@ -57,7 +59,7 @@ export async function buildApp(o: Options) {
 
   await app.register(cors, { origin: config.origins, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 });
   await app.register(cookie);
-  if (o.rateLimit !== false) await app.register(rateLimit, { global: true, max: 600, timeWindow: '1 minute', keyGenerator: limitKey });
+  if (o.rateLimit !== false) await app.register(rateLimit, { global: true, max: 600, timeWindow: '1 minute', keyGenerator: limitKey, ...(o.sharedLimits ? { store: sharedStore(db) as any } : {}) });
 
   const master = o.masterKey === undefined ? loadMasterKey(config) : o.masterKey;
   const mail = createMailService({ db, master, envUrl: config.smtpUrl, envFrom: config.mailFrom, factory: o.mailFactory });
@@ -65,6 +67,7 @@ export async function buildApp(o: Options) {
   const ctx: Ctx = {
     db, config, mail, mailer: o.mailer ?? reliableMailer(db, mail, (m) => app.log.warn(m)), setupCode, ai: o.ai ?? callProvider, master,
     storage: o.storage ?? (config.env === 'test' ? memoryStorage() : diskStorage(join(config.dataDir, 'files'))),
+    tooMany: o.sharedLimits ? async (key, max, ms) => (await countTry(db, `try|${key}`, ms)).current > max : async (key, max, ms) => tooMany(key, max, ms),
     limit: (max, timeWindow) => (o.rateLimit === false ? {} : { config: { rateLimit: { max, timeWindow } } }),
   };
 
