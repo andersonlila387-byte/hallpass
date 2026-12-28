@@ -260,7 +260,7 @@ import Icon from '../../components/dash/Icon.astro';
       if (server) {
         try { await syncSession(); } catch { /* shown as offline by the layout */ }
         pull();
-        setInterval(() => { pull(); syncSession().catch(() => {}); }, 3000);
+        setInterval(() => { pull(); syncSession().catch(() => {}); }, 10_000);
       }
 
       start.addEventListener('click', async () => {

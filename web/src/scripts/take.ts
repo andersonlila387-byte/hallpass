@@ -64,24 +64,33 @@ function answersById(): Record<string, string> {
   return out;
 }
 const counters = (): Counters => ({ left: work.left, offline: work.offline ?? 0, marked: toIds(work.marked), visited: toIds(work.visited) });
+// Answers are on this device at once and go to the server together, at most this long after the first change.
+const SAVE_EVERY = 15_000;
 let pushTimer = 0;
+let pushDue = 0;
 let pushing = false;
+let checkTimer = 0; // see "Checking with the server" at the end of this file
+let checking = false;
 const noteSaved = (text: string) => { $('[data-saved]').textContent = text; };
-function queuePush(delay = 1200) {
+function queuePush(delay = SAVE_EVERY) {
   if (!srv || !items.length || srv.submission) return;
+  const due = Date.now() + delay;
+  if (pushTimer && pushDue <= due) return; // one is already coming sooner: typing must not keep pushing it back
   clearTimeout(pushTimer);
-  pushTimer = window.setTimeout(flush, delay);
+  pushDue = due;
+  pushTimer = window.setTimeout(() => { pushTimer = 0; void flush(); }, delay);
 }
 async function flush() {
-  if (!srv || pushing || !items.length || srv.submission) return;
+  if (!srv || !items.length || srv.submission) return;
+  if (pushing) return queuePush(1000);
   pushing = true;
   try {
     await pushWork(srv, answersById(), counters());
     noteSaved('✓ Saved');
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) { await adopt(); return; } // submitted already, or time is over
+    if (e instanceof ApiError && e.status === 409) { await adopt(); void check(); return; } // submitted already, cancelled, or time is over
     noteSaved(e instanceof ApiError && e.status && e.status < 500 && e.status !== 429 ? e.message : '✓ Saved on this device. It will be sent when you are online.');
-    queuePush(5000);
+    queuePush(5000 + Math.random() * 5000);
   } finally { pushing = false; }
 }
 /** The server already has a final record (the sweep submitted for us, or another phone did): show it. */
@@ -97,7 +106,6 @@ async function sendSubmit(automatic: boolean) {
   if (!srv || submitting || Date.now() < retryAt) return;
   submitting = true;
   try {
-    try { await pushWork(srv, answersById(), counters()); } catch { /* the submit below carries every answer anyway */ }
     await submitServer(srv, answersById(), automatic, counters());
     localStorage.removeItem(queueKey());
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -105,7 +113,7 @@ async function sendSubmit(automatic: boolean) {
     if (e instanceof ApiError && (e.code === 'submitted' || e.code === 'closed')) { localStorage.removeItem(queueKey()); await adopt(); }
     else if (e instanceof ApiError && e.code === 'too_many_electives') alert(e.message);
     else {
-      retryAt = Date.now() + 3000;
+      retryAt = Date.now() + 3000 + Math.random() * 3000;
       localStorage.setItem(queueKey(), JSON.stringify({ automatic }));
       noteSaved('Waiting for the network to send your exam…');
       const warn = $('[data-warn]');
@@ -113,6 +121,17 @@ async function sendSubmit(automatic: boolean) {
       $('[data-warn-text]').textContent = 'Your exam could not be sent yet. Your answers are safe on this device and will be sent by themselves when you are back online. Keep this page open.';
     }
   } finally { submitting = false; tick(); }
+}
+let closing = false;
+/** The time is up on this phone. Ask the server once more first: a pause or extra time may have come since the last check. */
+async function timeUp() {
+  if (!srv || closing || submitting || Date.now() < retryAt) return;
+  closing = true;
+  try {
+    if (Date.now() - srv.heardAt > 3000) await refresh(srv);
+    const s = session();
+    if (!srv.submission && s && !s.cancelled && (s.ended || Date.now() >= endsAt(s))) submit(true);
+  } finally { closing = false; }
 }
 const persist = () => {
   work.seen = Date.now(); // lets the live monitor tell who is still connected
@@ -455,7 +474,7 @@ function tick() {
     $('[data-pin-row]').hidden = closed || !needPin;
     return show('ready');
   }
-  if (over) return submit(true);
+  if (over) return srv ? void timeUp() : submit(true);
   $('[data-paused]').hidden = !s.pausedAt;
   $('[data-paused-text]').textContent = s.pauseReason ? `Reason: ${s.pauseReason}. Your time is stopped and your answers are safe.` : 'Your time is stopped and your answers are safe.';
   const left = endsAt(s) - now;
@@ -603,27 +622,58 @@ if (!exam || (!srv && !items.length)) {
   window.addEventListener('online', () => {
     if (view === 'exam') $('[data-warn-text]').textContent = 'You are back online.';
     queuePush(0);
-    retryQueued();
+    void check();
   });
 
   me = JSON.parse(sessionStorage.getItem(meKey) ?? 'null');
   tick();
   setInterval(tick, 500);
   if (srv) {
-    // Ask the server every 2 seconds: approval, the start, a cancel. A refresh after entering fetches the questions again.
-    setInterval(async () => {
-      await refresh(srv);
-      retryQueued();
-      if (srv.lost) return void location.replace(`/exam/${srv.code}`);
-      if (srv.submittedOnServer && !srv.submission) await adopt(); // submitted from another phone, or by the sweep
-      else if (!srv.submittedOnServer && srv.submission) { // the lecturer allowed a retake
-        srv.submission = null; srv.synced = {};
-        work = { name: work.name, answers: {}, flags: [], left: 0, started: true };
-        persist();
-      }
-      if (srv.status === 'in' && srv.entered && !items.length && !loading && ['open', 'paused'].includes(srv.clockState)) {
-        try { await load({}); work.started = true; persist(); } catch { /* try again on the next round */ }
-      }
-    }, 2000);
+    void follow(false); // back after a refresh: fetch the questions straight away
+    planCheck();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) void flush(); // the phone may close the page while it is in the background
+      else if (Date.now() - srv.heardAt > 5000) void check();
+    });
+  }
+}
+
+/* ---------- Checking with the server ---------- */
+
+/** How long to wait between checks. Every phone uses its own mobile data, and hundreds check at once, so ask only as often as needed. */
+function checkEvery(): number {
+  if (srv!.submission) return 60_000; // only a retake can still change anything
+  return work.started && items.length && !session()?.pausedAt ? 15_000 : 8_000; // writing : waiting for approval, the start or the end of a pause
+}
+function planCheck() {
+  clearTimeout(checkTimer);
+  checkTimer = window.setTimeout(() => {
+    // A save a moment ago already brought the news.
+    if (!queued() && Date.now() - srv!.heardAt < checkEvery() * 0.6) return planCheck();
+    void check();
+  }, checkEvery() * (0.85 + Math.random() * 0.3)); // spread out, so phones do not all ask at the same moment
+}
+async function check() {
+  if (!srv || checking) return;
+  checking = true;
+  try {
+    const had = !!srv.submission; // read before asking: a submit may finish while the question is on its way
+    const ok = await refresh(srv);
+    retryQueued();
+    if (srv.lost) return void location.replace(`/exam/${srv.code}`);
+    if (ok) await follow(had);
+  } finally { checking = false; planCheck(); }
+}
+/** Acts on what the server said. `had`: this phone already held a submitted record when it asked. */
+async function follow(had: boolean) {
+  if (!srv) return;
+  if (srv.submittedOnServer && !srv.submission) await adopt(); // submitted from another phone, or by the sweep
+  else if (had && !srv.submittedOnServer && srv.submission) { // the lecturer allowed a retake
+    srv.submission = null; srv.synced = {}; srv.sentCounters = '';
+    work = { name: work.name, answers: {}, flags: [], left: 0, started: true };
+    persist();
+  }
+  if (srv.status === 'in' && srv.entered && !items.length && !loading && ['open', 'paused'].includes(srv.clockState)) {
+    try { await load({}); work.started = true; persist(); } catch { /* try again on the next round */ }
   }
 }

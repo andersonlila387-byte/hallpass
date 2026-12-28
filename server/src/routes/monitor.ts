@@ -5,7 +5,10 @@ import { endMs, stateOf, type SessionRow } from '../entry.js';
 import { HttpError, parse } from '../errors.js';
 
 /** A student writing during the exam who has not been heard from for this long has a network problem. */
-export const SEEN_LIMIT_MS = 30_000;
+export const SEEN_LIMIT_MS = 60_000;
+
+/** Only what the monitor shows: it is read again and again with hundreds of students in it. */
+const liveColumns = 'a.id, a.exam_id, a.name, a.student_key, a.matric, a.reg, a.department, a.level, a.carryover, a.status, a.flags, a.left_count, a.offline_count, a.submit_kind, a.submitted_at, a.entered_at, a.last_seen_at';
 
 const examParam = z.object({ id: z.string().uuid() });
 const attemptParam = z.object({ id: z.string().uuid(), attemptId: z.string().uuid() });
@@ -61,7 +64,7 @@ export async function monitorRoutes(app: FastifyInstance, ctx: Ctx) {
     const s = (await db.query<SessionRow>('SELECT * FROM exam_sessions WHERE exam_id = $1', [id]))[0] ?? null;
     const total = Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM questions WHERE exam_id = $1', [id]))[0].n);
     const rows = await db.query<any>(
-      `SELECT a.*, (SELECT count(*) FROM answers w WHERE w.attempt_id = a.id AND w.value <> '') AS answered,
+      `SELECT ${liveColumns}, (SELECT count(*) FROM answers w WHERE w.attempt_id = a.id AND w.value <> '') AS answered,
               (SELECT count(*) FROM attempt_archive r WHERE r.attempt_id = a.id) AS archived
        FROM attempts a WHERE a.exam_id = $1 AND a.status = 'in' ORDER BY a.created_at`, [id]);
     const pending = Number((await db.query<{ n: string }>(`SELECT count(*) AS n FROM attempts WHERE exam_id = $1 AND status = 'pending'`, [id]))[0].n);
@@ -69,7 +72,7 @@ export async function monitorRoutes(app: FastifyInstance, ctx: Ctx) {
     const live = rows.map((r) => liveRow(r, total, state === 'open', now));
     return {
       serverTime: now, exam: { id: e.id, title: e.title, courseCode: e.course_code, code: e.code },
-      session: s ? { state, opensAt: s.opens_at, endsAt: new Date(endMs(s, now)), paused: !!s.paused_at, pauseReason: s.paused_at ? s.pause_reason : '' } : { state, opensAt: null, endsAt: null, paused: false, pauseReason: '' },
+      session: s ? { state, opensAt: s.opens_at, endsAt: new Date(endMs(s, now)), paused: !!s.paused_at, pauseReason: s.paused_at ? s.pause_reason : '', pin: s.pin } : { state, opensAt: null, endsAt: null, paused: false, pauseReason: '', pin: '' },
       summary: summary(live, pending), rows: live,
     };
   });
@@ -82,7 +85,7 @@ export async function monitorRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!sessions.length) return { serverTime: now, items: [] };
     const ids = sessions.map((s: any) => s.id);
     const att = await db.query<any>(
-      `SELECT a.*, (SELECT count(*) FROM attempt_archive r WHERE r.attempt_id = a.id) AS archived, 0 AS answered
+      `SELECT ${liveColumns}, (SELECT count(*) FROM attempt_archive r WHERE r.attempt_id = a.id) AS archived, 0 AS answered
        FROM attempts a WHERE a.exam_id = ANY($1::uuid[])`, [ids]);
     return {
       serverTime: now,

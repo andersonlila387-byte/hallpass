@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Ctx } from '../app.js';
 import { HttpError, parse } from '../errors.js';
-import { endMs, personalEndMs, flag, metresBetween, normId, sameName, shuffled, stateOf, tooMany, type SessionRow } from '../entry.js';
+import { endMs, personalEndMs, flag, metresBetween, normId, sameName, shuffled, stateOf, studentState, tooMany, type SessionRow } from '../entry.js';
 import { questionsForStudent } from '../exams.js';
 import { newToken, sameSecret, sha256 } from '../security.js';
 import { makeNeedAttempt, type AttemptRow, type ExamRow } from '../attempt.js';
@@ -33,7 +33,8 @@ export async function entryRoutes(app: FastifyInstance, ctx: Ctx) {
   const needAttempt = makeNeedAttempt(db);
 
   /** Public: what a student needs to see before signing in. Never questions, keys, the access code or the class list. */
-  app.get('/v1/exams/by-code/:code', ctx.limit(300, '1 minute'), async (req) => {
+  // This and the sign-in are counted per address. A mobile network puts many phones behind one, so there is room for a whole department.
+  app.get('/v1/exams/by-code/:code', ctx.limit(4000, '1 minute'), async (req) => {
     const { code } = parse(codeParam, req.params);
     const e = await loadExam(code);
     if (!e) throw new HttpError(404, 'no_exam', 'We could not find that exam code. Check it and try again.');
@@ -55,7 +56,7 @@ export async function entryRoutes(app: FastifyInstance, ctx: Ctx) {
     };
   });
 
-  app.post('/v1/exams/by-code/:code/signin', ctx.limit(300, '1 minute'), async (req, reply) => {
+  app.post('/v1/exams/by-code/:code/signin', ctx.limit(1500, '1 minute'), async (req, reply) => {
     const { code } = parse(codeParam, req.params);
     const b = parse(signinBody, req.body);
     const e = await loadExam(code);
@@ -73,7 +74,11 @@ export async function entryRoutes(app: FastifyInstance, ctx: Ctx) {
     if (tooMany(`${e.id}:${id}`, 10, 10 * 60_000)) throw new HttpError(429, 'slow_down', 'Too many tries for this number. Wait a few minutes and try again.');
 
     const need = String(set.accessCode ?? '').trim();
-    if (need && !sameSecret(b.accessCode.toUpperCase(), need.toUpperCase())) throw new HttpError(403, 'bad_access_code', 'That access code is not correct.');
+    if (need && !sameSecret(b.accessCode.toUpperCase(), need.toUpperCase())) {
+      // Trying many student numbers does not help someone guess the code: wrong codes are also counted per address.
+      if (tooMany(`code:${e.id}:${req.ip}`, 200, 10 * 60_000)) throw new HttpError(429, 'slow_down', 'Too many wrong access codes. Wait a few minutes and try again.');
+      throw new HttpError(403, 'bad_access_code', 'That access code is not correct.');
+    }
 
     // Things the lecturer may want to look at. Nobody is blocked for these.
     const flags: string[] = [];
@@ -119,18 +124,12 @@ export async function entryRoutes(app: FastifyInstance, ctx: Ctx) {
 
   /** Polled by the student's phone: approval, countdown, open, paused, ended. Tiny on purpose. */
   app.get('/v1/attempt/state', { preHandler: needAttempt, ...ctx.limit(600, '1 minute') }, async (req) => {
-    const a = req.attempt!, s = a.session, now = Date.now();
-    const late = Math.max(1, Number(a.exam.settings.late) || 0);
-    return {
-      status: a.status, reason: a.status === 'pending' ? a.reason : '', state: stateOf(s, now), serverTime: now, entered: !!a.entered_at, submitted: !!a.submitted_at,
-      opensAt: s?.opens_at ?? null, endsAt: s ? new Date(personalEndMs(s, a.exam.settings, [a.student_key, a.matric, a.reg], now)) : null, paused: !!s?.paused_at, pauseReason: s?.paused_at ? s.pause_reason : '',
-      entryClosesAt: s ? new Date(s.opens_at.getTime() + late * 60_000) : null,
-      student: { name: a.name, id: a.student_key },
-    };
+    const a = req.attempt!;
+    return studentState(a, a.session, a.exam.settings);
   });
 
   /** Hall code and location, then the questions (never the answers), in this student's own order. */
-  app.post('/v1/attempt/enter', { preHandler: needAttempt, ...ctx.limit(120, '1 minute') }, async (req) => {
+  app.post('/v1/attempt/enter', { preHandler: needAttempt, ...ctx.limit(600, '1 minute') }, async (req) => {
     const a = req.attempt!, s = a.session, set = a.exam.settings;
     const b = parse(enterBody, req.body);
     if ((a.exam as any).taken_down_at) throw new HttpError(409, 'taken_down', 'This exam is not available right now. Ask your lecturer.');

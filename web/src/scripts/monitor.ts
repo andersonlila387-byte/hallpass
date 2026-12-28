@@ -84,5 +84,5 @@ if (!ids.length && !remote.length) {
   $('[data-main]').hidden = false;
   render();
   setInterval(render, 2000);
-  setInterval(async () => { await pull(); }, 3000);
+  setInterval(async () => { await pull(); }, 10_000);
 }

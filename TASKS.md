@@ -55,7 +55,7 @@ Tick a box when the work is built and tested in the browser. Ideas and details a
 - [x] Server step 8, server side: results computed on the server, theory marking (blind option), adjustments, question fixes, receipt check, grading scale, dashboard overview (109 tests in total)
 - [x] Server step 8, website side: Results and grade sheets read and write the server; dashboard top four figures are real (the rest of the dashboard is still sample data)
 - [x] Server step 7, server side: live monitor routes (per exam and overview), network-problem detection, retake keeps the first attempt in an archive (98 tests in total)
-- [x] Server step 7, website side: both live monitor pages read the server (every 3 seconds); Add time, End, Cancel and Allow retake go through it
+- [x] Server step 7, website side: both live monitor pages read the server (every 10 seconds); Add time, End, Cancel and Allow retake go through it
 - [x] Server step 6, server side: answers saved as students write, submit with receipt and objective scoring, automatic submit of unfinished attempts, lecturer submissions list, retake (90 tests in total)
 - [x] Server step 6, website side: the exam room saves as students write, restores on a refresh or new phone, submits with a server receipt; Start page lists server submissions. Results, monitor and grade sheets still read old local data (steps 7 and 8)
 - [x] Server step 3, website side: Create exam, Exams list, question bank, class lists and share codes use the server. Exams made before the server existed are uploaded once as drafts (rows in FRONTEND-CONNECT.md)

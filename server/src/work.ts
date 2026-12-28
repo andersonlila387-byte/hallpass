@@ -13,9 +13,10 @@ const MAX_TEXT = 20_000;
 
 export interface QRow { id: string; type: 'objective' | 'truefalse' | 'theory'; marks: number; elective: boolean; format: string; correct: number }
 
-export const examQuestions = (db: { query: Query }, examId: string) => db.query<QRow>(
+/** The exam's questions, or only the ones named in `only` (a save carries one or two). */
+export const examQuestions = (db: { query: Query }, examId: string, only: string[] | null = null) => db.query<QRow>(
   `SELECT q.id, q.type, q.marks, q.elective, q.format, COALESCE(k.correct, -1) AS correct
-   FROM questions q LEFT JOIN question_keys k ON k.question_id = q.id WHERE q.exam_id = $1 ORDER BY q.position`, [examId]);
+   FROM questions q LEFT JOIN question_keys k ON k.question_id = q.id WHERE q.exam_id = $1 AND ($2::text[] IS NULL OR q.id::text = ANY($2::text[])) ORDER BY q.position`, [examId, only]);
 
 /** When this student's writing stops counting: the lecturer pressing End, or their own end time. */
 export function closeMs(s: SessionRow, settings: Record<string, any>, a: Pick<AttemptRow, 'student_key' | 'matric' | 'reg'>, now = Date.now()): number {
@@ -23,7 +24,7 @@ export function closeMs(s: SessionRow, settings: Record<string, any>, a: Pick<At
 }
 
 /** Throws unless this student may still save or submit right now. */
-export function assertWritable(a: AttemptRow, exam: ExamRow, s: SessionRow | null, now = Date.now()) {
+export function assertWritable(a: Omit<AttemptRow, 'progress'>, exam: Pick<ExamRow, 'settings'>, s: SessionRow | null, now = Date.now()) {
   if (a.status !== 'in' || !a.entered_at) throw new HttpError(403, 'not_entered', 'Enter the exam first.');
   if (a.submitted_at) throw new HttpError(409, 'submitted', 'Your exam has already been submitted.');
   const run = stateOf(s, now);
@@ -63,14 +64,14 @@ export async function writeAnswers(q: Q, attemptId: string, answers: Map<string,
 }
 
 export interface Counters { left?: number; offline?: number; marked?: string[]; visited?: string[] }
-export async function writeCounters(q: Q, attemptId: string, c: Counters, qs: QRow[]) {
-  const ids = new Set(qs.map((x) => x.id));
-  const keep = (l?: string[]) => (l ?? []).filter((i) => ids.has(i)).slice(0, 500);
+export async function writeCounters(q: Q, attemptId: string, c: Counters) {
+  // Only ids of questions in this exam are kept, in the order they were sent.
+  const keep = (n: number) => `(SELECT COALESCE(jsonb_agg(x.id ORDER BY u.ord), '[]'::jsonb) FROM unnest($${n}::text[]) WITH ORDINALITY u(id, ord) JOIN questions x ON x.id::text = u.id AND x.exam_id = attempts.exam_id)`;
   await q(
     `UPDATE attempts SET left_count = GREATEST(left_count, $2), offline_count = GREATEST(offline_count, $3),
-       progress = CASE WHEN $4::boolean THEN $5::jsonb ELSE progress END WHERE id = $1`,
+       progress = CASE WHEN $4::boolean THEN jsonb_build_object('marked', ${keep(5)}, 'visited', ${keep(6)}) ELSE progress END WHERE id = $1`,
     [attemptId, Math.min(1000, Math.max(0, Math.floor(c.left ?? 0))), Math.min(1000, Math.max(0, Math.floor(c.offline ?? 0))),
-     c.marked !== undefined || c.visited !== undefined, JSON.stringify({ marked: keep(c.marked), visited: keep(c.visited) })]);
+     c.marked !== undefined || c.visited !== undefined, (c.marked ?? []).slice(0, 500), (c.visited ?? []).slice(0, 500)]);
 }
 
 /** A short code made from what was submitted, so a printed receipt can be checked against the server later. */
@@ -93,7 +94,7 @@ export async function submitAttempt(db: Db, attemptId: string, opts: { automatic
       return { submittedAt: a.submitted_at, kind: a.submit_kind!, receipt: a.receipt!, answered: n, total, got: a.score_got, of: a.score_of, already: true };
     }
     if (opts.answers) await writeAnswers(q, attemptId, opts.answers);
-    if (opts.counters) await writeCounters(q, attemptId, opts.counters, qs);
+    if (opts.counters) await writeCounters(q, attemptId, opts.counters);
     const saved = new Map((await q<{ question_id: string; value: string }>('SELECT question_id, value FROM answers WHERE attempt_id = $1', [attemptId])).map((r) => [r.question_id, r.value]));
 
     const need = a.elective_count;

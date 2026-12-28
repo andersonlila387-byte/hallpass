@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { audit, requireUser, type Ctx } from '../app.js';
 import { makeNeedAttempt } from '../attempt.js';
-import { stateOf } from '../entry.js';
+import { stateOf, studentState } from '../entry.js';
 import { HttpError, parse } from '../errors.js';
 import { assertWritable, checkPhotoRefs, cleanAnswers, examQuestions, submitAttempt, writeAnswers, writeCounters, type SubmitResult } from '../work.js';
 
@@ -32,23 +32,23 @@ export async function workRoutes(app: FastifyInstance, ctx: Ctx) {
     const a = req.attempt!;
     const b = parse(saveBody, req.body);
     assertWritable(a, a.exam, a.session);
-    const qs = await examQuestions(db, a.exam_id);
-    const clean = cleanAnswers(b.answers, qs);
+    const clean = cleanAnswers(b.answers, await examQuestions(db, a.exam_id, Object.keys(b.answers)));
     await checkPhotoRefs(db, a.id, clean);
-    await db.tx(async (q) => { await writeAnswers(q, a.id, clean); await writeCounters(q, a.id, b, qs); });
-    return { saved: clean.size, serverTime: Date.now() };
+    await db.tx(async (q) => { await writeAnswers(q, a.id, clean); await writeCounters(q, a.id, b); });
+    return { saved: clean.size, serverTime: Date.now(), state: studentState(a, a.session, a.exam.settings) };
   });
 
   /** What this student has written so far, for a refresh or a new phone. */
   app.get('/v1/attempt/work', { ...student, ...ctx.limit(120, '1 minute') }, async (req) => {
     const a = req.attempt!;
     const rows = await db.query<{ question_id: string; value: string }>('SELECT question_id, value FROM answers WHERE attempt_id = $1', [a.id]);
+    const progress = (await db.query<{ progress: { marked?: string[]; visited?: string[] } }>('SELECT progress FROM attempts WHERE id = $1', [a.id]))[0].progress;
     const showScore = !!a.exam.settings.showScore;
     const submitted = a.submitted_at ? publicRecord({
       submittedAt: a.submitted_at, kind: a.submit_kind!, receipt: a.receipt!, answered: rows.length, total: Number((await db.query<{ n: string }>('SELECT count(*) AS n FROM questions WHERE exam_id = $1', [a.exam_id]))[0].n),
       got: a.score_got, of: a.score_of, already: true,
     }, showScore) : null;
-    return { answers: Object.fromEntries(rows.map((r) => [r.question_id, r.value])), left: a.left_count, offline: a.offline_count, marked: a.progress.marked ?? [], visited: a.progress.visited ?? [], submitted };
+    return { answers: Object.fromEntries(rows.map((r) => [r.question_id, r.value])), left: a.left_count, offline: a.offline_count, marked: progress.marked ?? [], visited: progress.visited ?? [], submitted };
   });
 
   app.post('/v1/attempt/submit', { ...student, ...ctx.limit(60, '1 minute') }, async (req) => {

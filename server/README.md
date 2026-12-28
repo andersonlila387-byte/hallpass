@@ -40,7 +40,7 @@ Answers are kept by question id and saved as the student writes, so a lost phone
 
 Live monitor (lecturer, own exams only): `GET /v1/exams/:id/live` (every admitted student with status Waiting/Writing/Submitted, answers so far, warnings, network/screen/other problem flags, plus a summary and the people still waiting for approval) · `GET /v1/live` (one line per started exam) · `GET /v1/exams/:id/attempts/:attemptId/archive` (first attempts kept when a retake was allowed).
 
-A student who is writing while the exam is running and has not been heard from for 30 seconds is shown as a network problem. Any save, state check or submit counts as being heard from. A retake never deletes the first attempt: it is copied to an archive first.
+A student who is writing while the exam is running and has not been heard from for a minute is shown as a network problem. Any save, state check or submit counts as being heard from. A retake never deletes the first attempt: it is copied to an archive first.
 
 Results (lecturer, own exams only): `GET /v1/exams/:id/results` (every submitted student: objective, theory, adjustment, total, percent, Pass/Fail/Theory pending, grade; plus the paper's maximum, pass mark, fixes and questions) · `GET /v1/exams/:id/questions/:questionId/answers[?blind=1]` (answers to mark; blind hides names) · `PUT /v1/exams/:id/marks` · `PUT /v1/exams/:id/attempts/:attemptId/adjustment` · `POST /v1/exams/:id/fixes` (bonus or also-accept) · `GET /v1/exams/:id/receipt/:code` · `PATCH|DELETE /v1/exams/:id/attempts/:attemptId` · `GET|PUT /v1/grade-scale` · `GET /v1/overview`.
 

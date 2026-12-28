@@ -27,11 +27,11 @@ const ms = (t: string | number | null) => (t === null ? 0 : typeof t === 'number
 
 async function pull() {
   try {
-    const [live, sess] = await Promise.all([api<any>('GET', `/v1/exams/${id}/live`), api<any>('GET', `/v1/exams/${id}/session`)]);
+    const live = await api<any>('GET', `/v1/exams/${id}/live`);
     const off = live.serverTime - Date.now(); // server clock minus this device's clock
     const x = live.session;
     remote = {
-      s: x.state === 'waiting' ? null : { opensAt: ms(x.opensAt) - off, endsAt: ms(x.endsAt) - off, pin: sess.session?.pin ?? '', ended: x.state === 'ended', cancelled: x.state === 'cancelled' } as Session,
+      s: x.state === 'waiting' ? null : { opensAt: ms(x.opensAt) - off, endsAt: ms(x.endsAt) - off, pin: x.pin ?? '', ended: x.state === 'ended', cancelled: x.state === 'cancelled' } as Session,
       rows: live.rows.map((r: any): Row => ({
         key: r.id, name: r.name, number: `${r.matric ? 'Matric' : 'Reg.'} ${r.matric || r.reg || r.studentId}`, dept: r.department, level: r.level, carryover: r.carryover,
         status: r.status, answered: r.answered, total: r.total, warns: r.warns, seen: r.seen - off,
@@ -279,5 +279,5 @@ if (!exam || !session()) {
 
   render();
   setInterval(render, 1000);
-  if (server) setInterval(pull, 3000);
+  if (server) setInterval(pull, 10_000);
 }

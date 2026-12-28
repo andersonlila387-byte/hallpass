@@ -17,11 +17,13 @@ export interface Srv {
   token: string; code: string; exam: any; status: 'pending' | 'in' | 'rejected'; reason: string; studentId: string;
   session: Session | null; entered: boolean; lost: boolean; offset: number; clockState: string;
   submittedOnServer: boolean; submission: Submission | null; synced: Record<string, string>; sentCounters: string; cid: string;
+  heardAt: number; // when the server last told us about the exam (this device's clock)
 }
 
 const toLocal = (iso: string | null, offset: number) => (iso ? Date.parse(iso) + offset : 0);
 
 function mirror(srv: Srv, st: AttemptState) {
+  srv.heardAt = Date.now();
   srv.offset = Date.now() - st.serverTime; // the server's clock, not this phone's
   srv.status = st.status;
   srv.reason = st.reason;
@@ -42,7 +44,7 @@ function mirror(srv: Srv, st: AttemptState) {
 export async function bootServer(id: string): Promise<Srv | null> {
   const token = sessionStorage.getItem(tokenKey(id)), code = sessionStorage.getItem(codeKey(id));
   if (!token || !code) return null;
-  const srv: Srv = { token, code, exam: null, status: 'pending', reason: '', studentId: '', session: null, entered: false, lost: false, offset: 0, clockState: 'waiting', submittedOnServer: false, submission: null, synced: {}, sentCounters: '', cid: id };
+  const srv: Srv = { token, code, exam: null, status: 'pending', reason: '', studentId: '', session: null, entered: false, lost: false, offset: 0, clockState: 'waiting', submittedOnServer: false, submission: null, synced: {}, sentCounters: '', cid: id, heardAt: 0 };
   try {
     const p = await lookupExam(code);
     srv.exam = {
@@ -63,16 +65,17 @@ export async function bootServer(id: string): Promise<Srv | null> {
       if (c?.exam && c.st && c.at) {
         srv.exam = c.exam;
         mirror(srv, { ...c.st, serverTime: c.st.serverTime + (Date.now() - c.at) });
+        srv.heardAt = 0; // from this device's memory, not from the server
       } else if (!srv.exam) srv.lost = true;
     }
   }
   return srv;
 }
 
-/** Called every couple of seconds. Quiet when the network is down: the clock keeps running from the last good time. */
-export async function refresh(srv: Srv) {
-  try { const st = await attemptState(srv.token); mirror(srv, st); srv.lost = false; writeCache(srv.cid, { st, at: Date.now() }); }
-  catch (e) { if (e instanceof ApiError && e.status === 401) srv.lost = true; }
+/** Asks the server how the exam stands. Returns false when the network is down: the clock keeps running from the last good time. */
+export async function refresh(srv: Srv): Promise<boolean> {
+  try { const st = await attemptState(srv.token); mirror(srv, st); srv.lost = false; writeCache(srv.cid, { st, at: Date.now() }); return true; }
+  catch (e) { if (e instanceof ApiError && e.status === 401) srv.lost = true; return false; }
 }
 
 /** Hall code and location are checked on the server. Returns the questions, in this student's own order, without answers. */
@@ -107,7 +110,8 @@ export async function pushWork(srv: Srv, answers: Record<string, string>, c: Cou
   for (const id of Object.keys(srv.synced)) if (!(id in answers)) diff[id] = '';
   const sig = JSON.stringify(c);
   if (!Object.keys(diff).length && sig === srv.sentCounters) return false;
-  await putWork(srv.token, { answers: diff, ...c });
+  const { state } = await putWork(srv.token, { answers: diff, ...c });
+  if (state && !srv.submission) { mirror(srv, state); writeCache(srv.cid, { st: state, at: Date.now() }); } // a save also tells us how the exam stands
   for (const [id, v] of Object.entries(diff)) { if (v === '') delete srv.synced[id]; else srv.synced[id] = v; }
   srv.sentCounters = sig;
   return true;
@@ -116,6 +120,7 @@ export async function pushWork(srv: Srv, answers: Record<string, string>, c: Cou
 export async function submitServer(srv: Srv, answers: Record<string, string>, automatic: boolean, c: Counters): Promise<Submission> {
   const r = await submitWork(srv.token, { answers, automatic, ...c });
   srv.submission = r.submission;
+  srv.submittedOnServer = true;
   srv.synced = { ...answers };
   dropCache(srv.cid);
   return r.submission;

@@ -8,6 +8,7 @@ import type { Config } from './config.js';
 import type { Db } from './db.js';
 import { HttpError } from './errors.js';
 import { createMailService, reliableMailer, type MailService, type Mailer, type TransportFactory } from './mailer.js';
+import { limitKey } from './attempt.js';
 import { sha256 } from './security.js';
 import { setupRoutes } from './routes/setup.js';
 import { authRoutes } from './routes/auth.js';
@@ -56,7 +57,7 @@ export async function buildApp(o: Options) {
 
   await app.register(cors, { origin: config.origins, credentials: true, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 });
   await app.register(cookie);
-  if (o.rateLimit !== false) await app.register(rateLimit, { global: true, max: 600, timeWindow: '1 minute' });
+  if (o.rateLimit !== false) await app.register(rateLimit, { global: true, max: 600, timeWindow: '1 minute', keyGenerator: limitKey });
 
   const master = o.masterKey === undefined ? loadMasterKey(config) : o.masterKey;
   const mail = createMailService({ db, master, envUrl: config.smtpUrl, envFrom: config.mailFrom, factory: o.mailFactory });

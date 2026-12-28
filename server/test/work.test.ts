@@ -48,6 +48,19 @@ describe('saving answers as a student writes', () => {
     expect(w.answers).toEqual({ [r.ids.fifo]: '2', [r.ids.tf]: '0' });
     expect(w.submitted).toBeNull();
   });
+  it('tells the phone how the exam stands with every save, so it need not ask separately', async () => {
+    const r = await room();
+    const first = (await call('PUT', '/v1/attempt/answers', { answers: { [r.ids.fifo]: '1' } }, r.token)).body;
+    const asked = (await call('GET', '/v1/attempt/state', undefined, r.token)).body;
+    expect(first.state).toEqual({ ...asked, serverTime: expect.any(Number) });
+    expect(first.state).toMatchObject({ state: 'open', paused: false, submitted: false, entered: true });
+  });
+  it('drops marks for questions that are not in this exam', async () => {
+    const r = await room();
+    const stranger = await room();
+    await call('PUT', '/v1/attempt/answers', { marked: [r.ids.tf, stranger.ids.fifo, r.ids.fifo] }, r.token);
+    expect((await call('GET', '/v1/attempt/work', undefined, r.token)).body.marked).toEqual([r.ids.tf, r.ids.fifo]);
+  });
   it('keeps counters and marks, and counters never go backwards', async () => {
     const r = await room();
     await call('PUT', '/v1/attempt/answers', { left: 2, offline: 1, marked: [r.ids.fifo], visited: [r.ids.fifo, r.ids.tf] }, r.token);

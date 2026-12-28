@@ -101,6 +101,12 @@ describe('signing in', () => {
     const e = await publish({ accessCode: 'letmein' });
     expect((await signin(e.code, { accessCode: 'nope' })).status).toBe(403);
     expect((await signin(e.code, { accessCode: 'LETMEIN' })).status).toBe(201);
+    // Guessing with a new student number each time runs out too, without locking out students who have the right code.
+    const tries: number[] = [];
+    for (let i = 0; i < 205; i++) tries.push((await signin(e.code, { id: `GUESS/${i}`, accessCode: 'nope' })).status);
+    expect(tries[0]).toBe(403);
+    expect(tries.at(-1)).toBe(429);
+    expect((await signin(e.code, { id: 'CSC/21/777', accessCode: 'LETMEIN' })).status).toBe(201);
   });
   it('checks the class list: a match goes in, a stranger or a wrong name waits for the lecturer', async () => {
     const e = await publish({ eligibility: 'list' }, [{ matric: 'CSC/21/500', name: 'Ada Obi' }]);

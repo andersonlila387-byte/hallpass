@@ -44,6 +44,7 @@ describe('live monitor', () => {
     const d = await student(e.code);
     await call('POST', '/v1/attempt/submit', { answers: { [d.qs[0].id]: '1' } }, d.token);
     const r = (await lec.get(`/v1/exams/${e.id}/live`)).body;
+    expect(r.session.pin).toBe((await lec.get(`/v1/exams/${e.id}/session`)).body.session.pin); // the page shows it without a second request
     expect(r.summary).toMatchObject({ joined: 3, waiting: 1, writing: 1, submitted: 1, problems: 0 });
     expect(r.session.state).toBe('open');
     const byStatus = Object.fromEntries(r.rows.map((x: any) => [x.status, x]));

@@ -80,6 +80,17 @@ export function hasExtraTime(settings: Record<string, any>, ...ids: string[]): b
   return ids.filter(Boolean).some((i) => list.includes(normId(i)));
 }
 
+/** What a student's phone needs to know about the exam right now. Sent for a check, and with every save so a save needs no extra check. */
+export function studentState(a: { status: string; reason: string; entered_at: Date | null; submitted_at: Date | null; student_key: string; matric: string; reg: string; name: string }, s: SessionRow | null, settings: Record<string, any>, now = Date.now()) {
+  const late = Math.max(1, Number(settings.late) || 0);
+  return {
+    status: a.status, reason: a.status === 'pending' ? a.reason : '', state: stateOf(s, now), serverTime: now, entered: !!a.entered_at, submitted: !!a.submitted_at,
+    opensAt: s?.opens_at ?? null, endsAt: s ? new Date(personalEndMs(s, settings, [a.student_key, a.matric, a.reg], now)) : null, paused: !!s?.paused_at, pauseReason: s?.paused_at ? s.pause_reason : '',
+    entryClosesAt: s ? new Date(s.opens_at.getTime() + late * 60_000) : null,
+    student: { name: a.name, id: a.student_key },
+  };
+}
+
 /** This student's own end time: the exam's end, plus the extra minutes they were given (a share of the planned length). */
 export function personalEndMs(s: SessionRow, settings: Record<string, any>, ids: string[], now = Date.now()): number {
   const base = endMs(s, now);

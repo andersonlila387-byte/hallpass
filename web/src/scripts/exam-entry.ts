@@ -81,6 +81,7 @@ function fromServer(p: PublicExam) {
 }
 
 async function poll() {
+  if (document.hidden) return;
   try {
     exam.state = (await lookupExam(exam.serverCode)).state;
     showState();
@@ -113,7 +114,7 @@ function show(e: any) {
   start.textContent = 'Get started';
   showState();
   clearInterval(timer);
-  timer = window.setInterval(poll, 3000);
+  timer = window.setInterval(poll, 10_000);
   build(e);
 }
 
