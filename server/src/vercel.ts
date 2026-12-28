@@ -28,4 +28,6 @@ app.get('/v1/cron/daily', async (req, reply) => {
   return { ran: await runDue(jobs, ['sweep', 'mail', 'cleanup', 'ai']) };
 });
 
-await app.listen({ port: config.port, host: '0.0.0.0' });
+// Not awaited at the end: Vercel takes over listen() while it loads this file and only starts the server afterwards, so waiting here would hang for ever.
+await app.ready();
+app.listen({ port: config.port, host: '0.0.0.0' }).catch((e) => { app.log.error(e); process.exit(1); });
