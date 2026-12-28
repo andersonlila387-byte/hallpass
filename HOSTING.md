@@ -2,7 +2,7 @@
 
 One Vercel project holds both the website and the server ([vercel.json](vercel.json)). Neon keeps the database, including photos.
 
-**Status:** made and tested on a computer with a real Postgres. Not yet tried on Vercel itself. Do the test copy below before any real exam.
+**Status:** online at https://hallpass-cbt.vercel.app since 29 December 2026 (Vercel project `hallpass-cbt`, Neon database `hallpass-db`, London). The database and secret settings were made with `node scripts/go-live.mjs`. To publish a change: `vercel deploy --prod`. Not yet tried by a real class: do the checks at the end first.
 
 ## Before you start
 - Vercel's free plan is only for "personal or non-commercial use", and Vercel does not say whether a lecturer's class counts. Ask Vercel support, or have the school agree to a paid plan, before a department depends on it.
